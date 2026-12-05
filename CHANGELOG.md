@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.0.1] - 2026-12-06
+### Changed
+- Renamed the project, compiled binary (`yabi`), configuration file (`yabirc`), launchd service (`com.asmvik.yabi`), signal environment variables (`YABI_*`), socket/lock/log paths, man page (`doc/yabi.1`), and documentation from `yabai` to `yabi`.
+
 ## [10.0.0] - 2026-12-06
 ### Removed
 - Removed the SIP-disabling scripting addition (`yabai.osax`, `src/sa.*`, `src/osax/*`), `--load-sa`, and `--uninstall-sa`, making `yabi` fully SIP-compliant out of the box.
@@ -866,9 +870,10 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 
 ---
 
-*as per release v10.0.0*
+*as per release v10.0.1*
 
-[Unreleased]: https://github.com/ctrl0477/yabi/compare/v10.0.0...HEAD
+[Unreleased]: https://github.com/ctrl0477/yabi/compare/v10.0.1...HEAD
+[10.0.1]: https://github.com/ctrl0477/yabi/compare/v10.0.0...v10.0.1
 [10.0.0]: https://github.com/ctrl0477/yabi/compare/v9.0.0...v10.0.0
 [9.0.0]: https://github.com/ctrl0477/yabi/compare/v8.0.0...v9.0.0
 [8.0.0]: https://github.com/ctrl0477/yabi/compare/v7.1.29...v8.0.0

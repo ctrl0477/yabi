@@ -70,7 +70,7 @@ Licensed works, modifications, and larger works may be distributed under differe
 
 ---
 
-*as per release v10.0.0*
+*as per release v10.0.1*
 
 <!-- Project internal links -->
 [yabi-license]: LICENSE
