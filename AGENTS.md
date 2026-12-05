@@ -15,7 +15,7 @@ Before contributing to this repository, ensure you have the following skills:
 - Run [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture) when adding or modifying components in `yabi`.
 - Run [grill-me](https://www.skills.sh/mattpocock/skills/grill-me) when a request is unclear.
 - Use New Zealand English when writing.
-- Only create agent-only files (e.g. `TODO.md`, `MEMORY.md`) if you add them to `.gitignore`.
+- Only create agent files (e.g. `TODO.md`, `MEMORY.md`) if you add them to `.gitignore`.
 
 ## Releases
 
