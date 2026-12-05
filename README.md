@@ -12,7 +12,7 @@
   <a href="https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc">
     <img src="https://img.shields.io/badge/view-documentation-green.svg" alt="Documentation Badge">
   </a>
-  <a href="https://github.com/asmvik/yabai/wiki">
+  <a href="https://github.com/ctrl0477/yabi/wiki">
     <img src="https://img.shields.io/badge/view-wiki-green.svg" alt="Wiki Badge">
   </a>
   <a href="https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md">
@@ -55,7 +55,7 @@ The compiled binary is written to `./bin/yabai` and is automatically ad-hoc code
 
 ### Configuration
 
-- The upstream [&nearr;&nbsp;yabai&nbsp;wiki][yabai-wiki] has detailed setup instructions (including scripting-addition / SIP configuration) and explains how to uninstall completely.
+- The [&nearr;&nbsp;yabi&nbsp;wiki][yabai-wiki] has detailed setup instructions (including scripting-addition / SIP configuration) and explains how to uninstall completely.
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabai-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabai-docs] or the wiki for further information.
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
 
@@ -108,7 +108,7 @@ You acknowledge that you understand the potential risk that may come from disabl
 <!-- Project internal links -->
 [yabai-license]: LICENSE
 [yabai-examples]: https://github.com/ctrl0477/yabi/tree/main/examples
-[yabai-wiki]: https://github.com/asmvik/yabai/wiki
+[yabai-wiki]: https://github.com/ctrl0477/yabi/wiki
 [yabai-docs]: https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc
 [yabi-releases]: https://github.com/ctrl0477/yabi/releases
 
