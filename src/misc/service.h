@@ -2,7 +2,7 @@
 #define SERVICE_H
 
 #define _PATH_LAUNCHCTL   "/bin/launchctl"
-#define _NAME_YABI_PLIST "com.asmvik.yabi"
+#define _NAME_YABI_PLIST "com.ctrl0477.yabi"
 #define _PATH_YABI_PLIST "%s/Library/LaunchAgents/"_NAME_YABI_PLIST".plist"
 
 #define _YABI_PLIST \
