@@ -8,12 +8,14 @@ Before contributing to this repository, ensure you have the following skills:
 - [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture)
 - [grill-me](https://www.skills.sh/mattpocock/skills/grill-me)
 
-## Behavior
+## Behaviour
 
 - Always commit your changes to track your work.
 - Run [deslop](https://www.skills.sh/cursor/plugins/deslop) before pushing changes to GitHub (or merging into `main`).
 - Run [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture) when adding or modifying components in `yabi`.
 - Run [grill-me](https://www.skills.sh/mattpocock/skills/grill-me) when a request is unclear.
+- Use New Zealand English when writing.
+- Only create agent-only files (e.g. `TODO.md`, `MEMORY.md`) if you add them to `.gitignore`.
 
 ## Releases
 
