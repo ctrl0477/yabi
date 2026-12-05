@@ -20,7 +20,7 @@ static void update_window_notifications(void)
     int window_count = 0;
     uint32_t window_list[1024] = {0};
 
-    // NOTE(asmvik): Subscribe to all windows because of window_destroyed (and ordered) notifications
+    // NOTE(asmvik): Subscribe to all windows because of window_destroyed notifications
     table_for (struct window *window, g_window_manager.window, {
         window_list[window_count++] = window->id;
     })

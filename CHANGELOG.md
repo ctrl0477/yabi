@@ -6,6 +6,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-06
+### Removed
+- Dropped Intel x86-64 support and universal binary builds; `yabi` now targets Apple Silicon (`arm64` / `arm64e`) exclusively.
+- Dropped support for macOS versions earlier than macOS 15 (Sequoia), removing Big Sur–Sonoma compatibility branches and OSAX byte-pattern tables.
+- Removed window frame animations (`window_animation_duration`, `window_animation_easing`), Screen Recording permission requirement, and the `CoreVideo` framework dependency.
+- Removed window opacity and fade threads (`window_opacity`, `window_opacity_duration`, `active_window_opacity`, `normal_window_opacity`, `window --opacity`, and `opacity=` rules).
+- Removed window shadow control (`window_shadow`, `window --toggle shadow`).
+- Removed Picture-in-Picture (`window --toggle pip`).
+- Removed scratchpads (`window --scratchpad`, `scratchpad=` rules, and `--toggle <LABEL>`).
+- Removed the insert feedback overlay (`insert_feedback_color`).
+- Removed Mission Control / Show Desktop / Exposé toggles (`space --toggle mission-control|show-desktop`, `window --toggle expose`).
+- Removed dead debug helpers (`src/misc/autorelease.h`, `dump_class_info`), redundant `scripts/codesign`, and deprecated `NSUserNotificationCenter` banners (`src/misc/notify.h`, replaced with `warn`/`debug` logging).
+
+### Changed
+- Pointed wiki links across `README.md`, `examples/yabairc`, and `scripts/install.sh` to the `ctrl0477/yabi` wiki.
+
 ## [7.1.29] - 2026-12-05
 ### Changed
 - Updated all documentation (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `doc/yabai.asciidoc`, `doc/yabai.1`) for current macOS 27 (Golden Gate) support and build-time ad-hoc code-signing, and added `*as per release v7.1.29*` footer notices.
@@ -836,9 +852,10 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 
 ---
 
-*as per release v7.1.29*
+*as per release v8.0.0*
 
-[Unreleased]: https://github.com/ctrl0477/yabi/compare/v7.1.29...HEAD
+[Unreleased]: https://github.com/ctrl0477/yabi/compare/v8.0.0...HEAD
+[8.0.0]: https://github.com/ctrl0477/yabi/compare/v7.1.29...v8.0.0
 [7.1.29]: https://github.com/ctrl0477/yabi/compare/v7.1.28...v7.1.29
 [7.1.28]: https://github.com/ctrl0477/yabi/compare/v7.1.27...v7.1.28
 [7.1.27]: https://github.com/ctrl0477/yabi/compare/v7.1.26...v7.1.27

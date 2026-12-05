@@ -99,7 +99,7 @@ You acknowledge that you understand the potential risk that may come from disabl
 
 ---
 
-*as per release v7.1.29*
+*as per release v8.0.0*
 
 <!-- Project internal links -->
 [yabai-license]: LICENSE
