@@ -3,7 +3,7 @@
   <img width="75%" src="assets/banner/banner.svg" alt="Banner">
 </p>
 <p align="center">
-  <b>Tiling window management for the Mac.</b>
+  <b>yabi — Tiling window management for the Mac (a fork of <a href="https://github.com/asmvik/yabai">yabai</a>).</b>
 </p>
 <p align="center">
   <a href="https://github.com/ctrl0477/yabi/blob/main/LICENSE">
@@ -27,15 +27,35 @@
 
 <img align="right" width="40%" src="assets/screenshot.png" alt="Screenshot">
 
-yabai is a window management utility that is designed to work as an extension to the built-in window manager of macOS.
-yabai allows you to control your windows, spaces and displays freely using an intuitive command line interface and optionally set user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
+**yabi** is a fork of [&nearr;&nbsp;yabai][gh-yabai], a window management utility designed to work as an extension to the built-in window manager of macOS.
+It remains drop-in compatible with upstream `yabai` (using the `yabai` binary and CLI) and allows you to control your windows, spaces and displays freely, with optional user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
 
 The primary function of yabai is tiling window management; automatically modifying your window layout using a binary space partitioning algorithm to allow you to focus on the content of your windows without distractions.
-Additional features of yabai include focus-follows-mouse, disabling animations for switching spaces, creating spaces past the limit of 16 spaces, and much more.
+Additional features include focus-follows-mouse, disabling animations for switching spaces, creating spaces past the limit of 16 spaces, and much more.
 
 ## Installation and Configuration
 
-- The [&nearr;&nbsp;yabai&nbsp;wiki][yabai-wiki] has both brief and detailed installation instructions for multiple installation methods, and also explains how to uninstall yabai completely.
+### Pre-built release
+
+Install the latest release from [&nearr;&nbsp;Releases][yabi-releases] using the install script:
+
+```sh
+curl -L https://raw.githubusercontent.com/ctrl0477/yabi/main/scripts/install.sh | sh
+```
+
+### Build from source
+
+```sh
+git clone https://github.com/ctrl0477/yabi.git
+cd yabi
+make install
+```
+
+The compiled binary is written to `./bin/yabai`. Remember to codesign the binary if you build from source so macOS preserves its accessibility permissions across rebuilds.
+
+### Configuration
+
+- The upstream [&nearr;&nbsp;yabai&nbsp;wiki][yabai-wiki] has detailed setup instructions (including scripting-addition / SIP configuration) and explains how to uninstall completely.
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabai-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabai-docs] or the wiki for further information.
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
 
@@ -68,7 +88,7 @@ Please also take note of the following caveats.
 
 ## License and Attribution
 
-yabai is licensed under the [&nearr;&nbsp;MIT&nbsp;License][yabai-license], a short and simple permissive license with conditions only requiring preservation of copyright and license notices.
+yabi is a fork of [&nearr;&nbsp;yabai][gh-yabai] by Åsmund Vikane and is licensed under the [&nearr;&nbsp;MIT&nbsp;License][yabai-license], a short and simple permissive license with conditions only requiring preservation of copyright and license notices.
 Licensed works, modifications, and larger works may be distributed under different terms and without source code.
 
 Thanks to [@fools-mate][gh-fools-mate] for creating a logo and banner for this project and making them available for free.
@@ -86,8 +106,10 @@ You acknowledge that you understand the potential risk that may come from disabl
 [yabai-examples]: https://github.com/ctrl0477/yabi/tree/main/examples
 [yabai-wiki]: https://github.com/asmvik/yabai/wiki
 [yabai-docs]: https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc
+[yabi-releases]: https://github.com/ctrl0477/yabi/releases
 
 <!-- Links to other GitHub projects/users -->
+[gh-yabai]: https://github.com/asmvik/yabai
 [gh-skhd]: https://github.com/asmvik/skhd
 [gh-fools-mate]: https://github.com/fools-mate
 [gh-dominiklohmann]: https://github.com/dominiklohmann
