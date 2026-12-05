@@ -6,6 +6,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.0.2] - 2026-12-06
+### Changed
+- Optimised the event loop, atomics, and timers for Apple Silicon: replaced the POSIX named semaphore with `dispatch_semaphore_t`, aligned `event_loop` head/tail for 128-byte cache lines, set `QOS_CLASS_USER_INTERACTIVE` on the event-loop thread, fixed ARM64 acquire/release memory ordering, replaced full-barrier window validity CAS checks with acquire loads, short-circuited `MOUSE_MOVED` during trackpad gestures, and switched `read_os_timer()` to `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)` with 64-bit integer elapsed-time subtraction.
+- Renamed the launchd service label, plist path (`~/Library/LaunchAgents/com.ctrl0477.yabi.plist`), and bundle identifier to `com.ctrl0477.yabi`.
+- Aligned README, man page, install script, and examples with current `yabi` scope.
+
 ## [10.0.1] - 2026-12-06
 ### Changed
 - Renamed the project, compiled binary (`yabi`), configuration file (`yabirc`), launchd service (`com.asmvik.yabi`), signal environment variables (`YABI_*`), socket/lock/log paths, man page (`doc/yabi.1`), and documentation from `yabai` to `yabi`.
@@ -870,9 +876,10 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 
 ---
 
-*as per release v10.0.1*
+*as per release v10.0.2*
 
-[Unreleased]: https://github.com/ctrl0477/yabi/compare/v10.0.1...HEAD
+[Unreleased]: https://github.com/ctrl0477/yabi/compare/v10.0.2...HEAD
+[10.0.2]: https://github.com/ctrl0477/yabi/compare/v10.0.1...v10.0.2
 [10.0.1]: https://github.com/ctrl0477/yabi/compare/v10.0.0...v10.0.1
 [10.0.0]: https://github.com/ctrl0477/yabi/compare/v9.0.0...v10.0.0
 [9.0.0]: https://github.com/ctrl0477/yabi/compare/v8.0.0...v9.0.0

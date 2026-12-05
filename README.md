@@ -78,7 +78,7 @@ Licensed works, modifications, and larger works may be distributed under differe
 
 ---
 
-*as per release v10.0.1*
+*as per release v10.0.2*
 
 <!-- Project internal links -->
 [yabi-license]: LICENSE
