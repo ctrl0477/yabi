@@ -6,6 +6,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [7.1.29] - 2026-12-05
+### Changed
+- Updated all documentation (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `doc/yabai.asciidoc`, `doc/yabai.1`) for current macOS 27 (Golden Gate) support and build-time ad-hoc code-signing, and added `*as per release v7.1.29*` footer notices.
+- Standardised documentation, front-facing messages, code comments, and internal identifiers on New Zealand English while preserving drop-in compatibility with upstream `yabai` CLI, config, query, and signal names.
+- Updated `yabai --help` documentation link to point to `ctrl0477/yabi`.
+
 ## [7.1.28] - 2026-12-05
 ### Fixed
 - Ad-hoc code-sign the universal `yabai` binary on build and fall back to ad-hoc signing in `make sign` when `yabai-cert` is unavailable, ensuring both `arm64` and `x86_64` slices are signed with `Info.plist` bound so macOS Accessibility (TCC) permissions persist instead of prompting repeatedly.
@@ -830,9 +836,10 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 
 ---
 
-*as per release v7.1.28*
+*as per release v7.1.29*
 
-[Unreleased]: https://github.com/ctrl0477/yabi/compare/v7.1.28...HEAD
+[Unreleased]: https://github.com/ctrl0477/yabi/compare/v7.1.29...HEAD
+[7.1.29]: https://github.com/ctrl0477/yabi/compare/v7.1.28...v7.1.29
 [7.1.28]: https://github.com/ctrl0477/yabi/compare/v7.1.27...v7.1.28
 [7.1.27]: https://github.com/ctrl0477/yabi/compare/v7.1.26...v7.1.27
 [7.1.26]: https://github.com/ctrl0477/yabi/compare/v7.1.25...v7.1.26
