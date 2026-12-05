@@ -1,0 +1,20 @@
+# AGENTS.md - yabi
+
+## Prerequisites
+
+Before contributing to this repository, ensure you have the following skills:
+
+- [deslop](https://www.skills.sh/cursor/plugins/deslop)
+- [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture)
+- [grill-me](https://www.skills.sh/mattpocock/skills/grill-me)
+
+## Behavior
+
+- Always commit your changes to track your work.
+- Run [deslop](https://www.skills.sh/cursor/plugins/deslop) before committing to `main`.
+- Run [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture) when adding or modifying components in `yabi`.
+- Run [grill-me](https://www.skills.sh/mattpocock/skills/grill-me) when a request is unclear.
+
+## Releases
+
+- When asked to create a new release or release candidate, publish it on GitHub and update the Homebrew tap.
