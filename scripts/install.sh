@@ -55,16 +55,16 @@ if [ ! -w "$MAN_DIR" ]; then
     exit 1
 fi
 
-AUTHOR="asmvik"
+AUTHOR="ctrl0477"
 NAME="yabai"
-VERSION="7.1.25"
-EXPECTED_HASH="76f383841570bfe1e3fd24cedd9b1a4b804b43b0f39c86a951c97d187fc6b1b4"
+VERSION="7.1.26"
+EXPECTED_HASH="5b9bb18b62e02bef880c38c2976532399c8bf42c4b956fe9d1f0871faa37ceda"
 TMP_DIR="./${AUTHOR}-${NAME}-v${VERSION}-installer"
 
 mkdir $TMP_DIR
 pushd $TMP_DIR
 
-curl --location --remote-name https://github.com/${AUTHOR}/${NAME}/releases/download/v${VERSION}/${NAME}-v${VERSION}.tar.gz
+curl --location --remote-name https://github.com/${AUTHOR}/yabi/releases/download/v${VERSION}/${NAME}-v${VERSION}.tar.gz
 FILE_HASH=$(shasum -a 256 ./${NAME}-v${VERSION}.tar.gz | cut -d " " -f 1)
 
 if [ "$FILE_HASH" = "$EXPECTED_HASH" ]; then
