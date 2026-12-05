@@ -1,6 +1,6 @@
-:man source:   Yabai
+:man source:   Yabi
 :man version:  {revnumber}
-:man manual:   Yabai Manual
+:man manual:   Yabi Manual
 
 ifdef::env-github[]
 :toc:
@@ -8,7 +8,7 @@ ifdef::env-github[]
 :toc-placement!:
 endif::[]
 
-yabai(1)
+yabi(1)
 ========
 
 ifdef::env-github[]
@@ -18,27 +18,27 @@ endif::[]
 Name
 ----
 
-yabai - window manager
+yabi - window manager
 
 Synopsis
 --------
 
-*yabai* [*--install-service*|*--uninstall-service*|*--start-service*|*--restart-service*|*--stop-service*|*--message*,*-m* 'msg'|*--config*,*-c* 'config_file'|*--verbose*,*-V*|*--version*,*-v*|*--help*,*-h*]
+*yabi* [*--install-service*|*--uninstall-service*|*--start-service*|*--restart-service*|*--stop-service*|*--message*,*-m* 'msg'|*--config*,*-c* 'config_file'|*--verbose*,*-V*|*--version*,*-v*|*--help*,*-h*]
 
 Description
 -----------
 
-*yabai* (provided by *yabi*) is a streamlined tiling window manager for Apple Silicon Macs (macOS 15+) based on binary space partitioning.
+*yabi* is a streamlined tiling window manager for Apple Silicon Macs (macOS 15+) based on binary space partitioning.
 
 Options
 -------
 *--install-service*::
     Writes a launchd service file to disk. +
-    Path is ~/Library/LaunchAgents/com.asmvik.yabai.plist.
+    Path is ~/Library/LaunchAgents/com.asmvik.yabi.plist.
 
 *--uninstall-service*::
     Removes a launchd service file from disk. +
-    Path is ~/Library/LaunchAgents/com.asmvik.yabai.plist.
+    Path is ~/Library/LaunchAgents/com.asmvik.yabi.plist.
 
 *--start-service*::
     Enables, loads, and starts the launchd service. +
@@ -51,7 +51,7 @@ Options
     Stops a running instance of the service and unloads it.
 
 *--message*, *-m* '<msg>'::
-    Send message to a running instance of yabai.
+    Send message to a running instance of yabi.
 
 *--config*, *-c* '<config_file>'::
     Use the specified configuration file. +
@@ -104,10 +104,10 @@ Config
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m config <global setting>::
+yabi -m config <global setting>::
     Get or set the value of <global setting>.
 
-yabai -m config [--space '<SPACE_SEL>'] <space setting>::
+yabi -m config [--space '<SPACE_SEL>'] <space setting>::
     Get or set the value of <space setting>.
 
 Global Settings
@@ -208,7 +208,7 @@ Display
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m display ['<DISPLAY_SEL'>] '<COMMAND>'
+yabi -m display ['<DISPLAY_SEL'>] '<COMMAND>'
 
 COMMAND
 ^^^^^^^
@@ -226,7 +226,7 @@ Space
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m space ['<SPACE_SEL>'] '<COMMAND>'
+yabi -m space ['<SPACE_SEL>'] '<COMMAND>'
 
 COMMAND
 ^^^^^^^
@@ -274,7 +274,7 @@ Window
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m window ['<WINDOW_SEL>'] '<COMMAND>'
+yabi -m window ['<WINDOW_SEL>'] '<COMMAND>'
 
 COMMAND
 ^^^^^^^
@@ -342,7 +342,7 @@ Query
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m query '<COMMAND>' ['<PROPERTIES>'] ['<ARGUMENT>']
+yabi -m query '<COMMAND>' ['<PROPERTIES>'] ['<ARGUMENT>']
 
 COMMAND
 ^^^^^^^
@@ -457,15 +457,15 @@ WINDOW
 }
 ----
 
-Some window properties are only accessible when yabai has a valid AX-reference for that window. +
+Some window properties are only accessible when yabi has a valid AX-reference for that window. +
 This AX-reference can only be retrieved when the space that the window is visible on, is active. +
-If windows are already opened on inactive spaces when yabai is launched, yabai will attempt to detect +
+If windows are already opened on inactive spaces when yabi is launched, yabi will attempt to detect +
 these using a workaround, and for most applications and windows this will work. Some windows are not +
-detected using this method, and for those windows yabai will retrieve a limited amount of information, +
-until the window that space belongs to becomes active -- yabai window commands will NOT WORK for these windows. +
+detected using this method, and for those windows yabi will retrieve a limited amount of information, +
+until the window that space belongs to becomes active -- yabi window commands will NOT WORK for these windows. +
 These windows can be identified by looking at the `has-ax-reference` property. Once the space that the window +
-belongs to becomes active, yabai will automatically create an AX-reference. The queries will from that point +
-forwards contain complete information, and the window  can be used with yabai window commands.
+belongs to becomes active, yabi will automatically create an AX-reference. The queries will from that point +
+forwards contain complete information, and the window  can be used with yabi window commands.
 
 The properties that contain incorrect information for windows with `has-ax-reference: false` are as follows:
 ----
@@ -487,7 +487,7 @@ If the display and space properties are both set, the space property will take p
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m rule '<COMMAND>'
+yabi -m rule '<COMMAND>'
 
 COMMAND
 ^^^^^^^
@@ -579,7 +579,7 @@ Arguments are passed through environment variables.
 General Syntax
 ^^^^^^^^^^^^^^
 
-yabai -m signal '<COMMAND>'
+yabi -m signal '<COMMAND>'
 
 COMMAND
 ^^^^^^^
@@ -600,118 +600,118 @@ EVENT
 *application_launched*::
     Triggered when a new application is launched. +
     Eligible for *app* filter. +
-    Passes one argument: $YABAI_PROCESS_ID
+    Passes one argument: $YABI_PROCESS_ID
 
 *application_terminated*::
     Triggered when an application is terminated. +
     Eligible for *app* and *active* filter. +
-    Passes one argument: $YABAI_PROCESS_ID
+    Passes one argument: $YABI_PROCESS_ID
 
 *application_front_switched*::
     Triggered when the front-most application changes. +
-    Passes two arguments: $YABAI_PROCESS_ID, $YABAI_RECENT_PROCESS_ID
+    Passes two arguments: $YABI_PROCESS_ID, $YABI_RECENT_PROCESS_ID
 
 *application_activated*::
     Triggered when an application is activated. +
     Eligible for *app* filter. +
-    Passes one argument: $YABAI_PROCESS_ID
+    Passes one argument: $YABI_PROCESS_ID
 
 *application_deactivated*::
     Triggered when an application is deactivated. +
     Eligible for *app* filter. +
-    Passes one argument: $YABAI_PROCESS_ID
+    Passes one argument: $YABI_PROCESS_ID
 
 *application_visible*::
     Triggered when an application is unhidden. +
     Eligible for *app* filter. +
-    Passes one argument: $YABAI_PROCESS_ID
+    Passes one argument: $YABI_PROCESS_ID
 
 *application_hidden*::
     Triggered when an application is hidden. +
     Eligible for *app* and *active* filter. +
-    Passes one argument: $YABAI_PROCESS_ID
+    Passes one argument: $YABI_PROCESS_ID
 
 *window_created*::
     Triggered when a window is created. +
     Also applies to windows that are implicitly created at application launch. +
     Eligible for *app* and *title* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_destroyed*::
     Triggered when a window is destroyed. +
     Also applies to windows that are implicitly destroyed at application exit. +
     Eligible for *app* and *active* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_focused*::
     Triggered when a window becomes the key-window. +
     Eligible for *app* and *title* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_moved*::
     Triggered when a window changes position. +
     Eligible for *app*, *title* and *active* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_resized*::
     Triggered when a window changes dimensions. +
     Eligible for *app*, *title* and *active* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_minimized*::
     Triggered when a window has been minimised. +
     Eligible for *app*, *title* and *active* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_deminimized*::
     Triggered when a window has been deminimised. +
     Eligible for *app* and *title* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *window_title_changed*::
     Triggered when a window changes its title. +
     Eligible for *app*, *title* and *active* filter. +
-    Passes one argument: $YABAI_WINDOW_ID
+    Passes one argument: $YABI_WINDOW_ID
 
 *space_created*::
     Triggered when a space is created. +
-    Passes two arguments: $YABAI_SPACE_ID, $YABAI_SPACE_INDEX
+    Passes two arguments: $YABI_SPACE_ID, $YABI_SPACE_INDEX
 
 *space_destroyed*::
     Triggered when a space is destroyed. +
-    Passes one argument: $YABAI_SPACE_ID
+    Passes one argument: $YABI_SPACE_ID
 
 *space_changed*::
     Triggered when the active space has changed. +
-    Passes four arguments: $YABAI_SPACE_ID, $YABAI_SPACE_INDEX, $YABAI_RECENT_SPACE_ID, $YABAI_RECENT_SPACE_INDEX
+    Passes four arguments: $YABI_SPACE_ID, $YABI_SPACE_INDEX, $YABI_RECENT_SPACE_ID, $YABI_RECENT_SPACE_INDEX
 
 *display_added*::
     Triggered when a new display has been added. +
-    Passes two arguments: $YABAI_DISPLAY_ID, $YABAI_DISPLAY_INDEX
+    Passes two arguments: $YABI_DISPLAY_ID, $YABI_DISPLAY_INDEX
 
 *display_removed*::
     Triggered when a display has been removed. +
-    Passes one argument: $YABAI_DISPLAY_ID
+    Passes one argument: $YABI_DISPLAY_ID
 
 *display_moved*::
     Triggered when a change has been made to display arrangement. +
-    Passes two arguments: $YABAI_DISPLAY_ID, $YABAI_DISPLAY_INDEX
+    Passes two arguments: $YABI_DISPLAY_ID, $YABI_DISPLAY_INDEX
 
 *display_resized*::
     Triggered when a display has changed resolution. +
-    Passes two arguments: $YABAI_DISPLAY_ID, $YABAI_DISPLAY_INDEX
+    Passes two arguments: $YABI_DISPLAY_ID, $YABI_DISPLAY_INDEX
 
 *display_changed*::
     Triggered when the active display has changed. +
-    Passes four arguments: $YABAI_DISPLAY_ID, $YABAI_DISPLAY_INDEX, $YABAI_RECENT_DISPLAY_ID, $YABAI_RECENT_DISPLAY_INDEX
+    Passes four arguments: $YABI_DISPLAY_ID, $YABI_DISPLAY_INDEX, $YABI_RECENT_DISPLAY_ID, $YABI_RECENT_DISPLAY_INDEX
 
 *mission_control_enter*::
     Triggered when mission-control activates. +
-    Passes one argument: $YABAI_MISSION_CONTROL_MODE
+    Passes one argument: $YABI_MISSION_CONTROL_MODE
 
 *mission_control_exit*::
     Triggered when mission-control deactivates. +
-    Passes one argument: $YABAI_MISSION_CONTROL_MODE
+    Passes one argument: $YABI_MISSION_CONTROL_MODE
 
 *dock_did_change_pref*::
     Triggered when the macOS Dock preferences changes.
@@ -749,7 +749,7 @@ DATAFORMAT
 Exit Codes
 ----------
 
-If *yabai* can't handle a message, it will return a non-zero exit code.
+If *yabi* can't handle a message, it will return a non-zero exit code.
 
 Author
 ------

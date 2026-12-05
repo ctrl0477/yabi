@@ -21,7 +21,7 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event);
  * On these versions, synthetic dock-swipe events must carry the raw IOHID
  * payload created by iss_augment_dock_swipe_event() in order to be honoured.
  *
- * For testing, set the environment variable YABAI_FORCE_EVENT_AUGMENTATION=1
+ * For testing, set the environment variable YABI_FORCE_EVENT_AUGMENTATION=1
  * (or ISS_FORCE_EVENT_AUGMENTATION=1) to enable augmentation on any version,
  * or =0 to disable it.
  */

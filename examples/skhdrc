@@ -72,65 +72,65 @@
 
 # ############################################################### #
 # THE FOLLOWING SECTION CONTAIN SIMPLE MAPPINGS DEMONSTRATING HOW #
-# TO INTERACT WITH THE YABAI WM. THESE ARE SUPPOSED TO BE USED AS #
+# TO INTERACT WITH THE YABI WM. THESE ARE SUPPOSED TO BE USED AS  #
 # A REFERENCE ONLY, WHEN MAKING YOUR OWN CONFIGURATION..          #
 # ############################################################### #
 
 # focus window
-# alt - h : yabai -m window --focus west
+# alt - h : yabi -m window --focus west
 
 # swap managed window
-# shift + alt - h : yabai -m window --swap north
+# shift + alt - h : yabi -m window --swap north
 
 # move managed window
-# shift + cmd - h : yabai -m window --warp east
+# shift + cmd - h : yabi -m window --warp east
 
 # balance size of windows
-# shift + alt - 0 : yabai -m space --balance
+# shift + alt - 0 : yabi -m space --balance
 
 # make floating window fill screen
-# shift + alt - up     : yabai -m window --grid 1:1:0:0:1:1
+# shift + alt - up     : yabi -m window --grid 1:1:0:0:1:1
 
 # make floating window fill left-half of screen
-# shift + alt - left   : yabai -m window --grid 1:2:0:0:1:1
+# shift + alt - left   : yabi -m window --grid 1:2:0:0:1:1
 
 # fast focus desktop
-# cmd + alt - x : yabai -m space --focus recent
-# cmd + alt - 1 : yabai -m space --focus 1
+# cmd + alt - x : yabi -m space --focus recent
+# cmd + alt - 1 : yabi -m space --focus 1
 
 # send window to desktop and follow focus
-# shift + cmd - z : yabai -m window --space next; yabai -m space --focus next
-# shift + cmd - 2 : yabai -m window --space  2; yabai -m space --focus 2
+# shift + cmd - z : yabi -m window --space next; yabi -m space --focus next
+# shift + cmd - 2 : yabi -m window --space  2; yabi -m space --focus 2
 
 # focus monitor
-# ctrl + alt - z  : yabai -m display --focus prev
-# ctrl + alt - 3  : yabai -m display --focus 3
+# ctrl + alt - z  : yabi -m display --focus prev
+# ctrl + alt - 3  : yabi -m display --focus 3
 
 # send window to monitor and follow focus
-# ctrl + cmd - c  : yabai -m window --display next; yabai -m display --focus next
-# ctrl + cmd - 1  : yabai -m window --display 1; yabai -m display --focus 1
+# ctrl + cmd - c  : yabi -m window --display next; yabi -m display --focus next
+# ctrl + cmd - 1  : yabi -m window --display 1; yabi -m display --focus 1
 
 # move floating window
-# shift + ctrl - a : yabai -m window --move rel:-20:0
-# shift + ctrl - s : yabai -m window --move rel:0:20
+# shift + ctrl - a : yabi -m window --move rel:-20:0
+# shift + ctrl - s : yabi -m window --move rel:0:20
 
 # increase window size
-# shift + alt - a : yabai -m window --resize left:-20:0
-# shift + alt - w : yabai -m window --resize top:0:-20
+# shift + alt - a : yabi -m window --resize left:-20:0
+# shift + alt - w : yabi -m window --resize top:0:-20
 
 # decrease window size
-# shift + cmd - s : yabai -m window --resize bottom:0:-20
-# shift + cmd - w : yabai -m window --resize top:0:20
+# shift + cmd - s : yabi -m window --resize bottom:0:-20
+# shift + cmd - w : yabi -m window --resize top:0:20
 
 # set insertion point in focused container
-# ctrl + alt - h : yabai -m window --insert west
+# ctrl + alt - h : yabi -m window --insert west
 
 # toggle window zoom
-# alt - d : yabai -m window --toggle zoom-parent
-# alt - f : yabai -m window --toggle zoom-fullscreen
+# alt - d : yabi -m window --toggle zoom-parent
+# alt - f : yabi -m window --toggle zoom-fullscreen
 
 # toggle window split type
-# alt - e : yabai -m window --toggle split
+# alt - e : yabi -m window --toggle split
 
 # float / unfloat window and centre on screen
-# alt - t : yabai -m window --toggle float --grid 4:4:1:1:2:2
+# alt - t : yabi -m window --toggle float --grid 4:4:1:1:2:2

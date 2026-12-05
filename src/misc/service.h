@@ -2,16 +2,16 @@
 #define SERVICE_H
 
 #define _PATH_LAUNCHCTL   "/bin/launchctl"
-#define _NAME_YABAI_PLIST "com.asmvik.yabai"
-#define _PATH_YABAI_PLIST "%s/Library/LaunchAgents/"_NAME_YABAI_PLIST".plist"
+#define _NAME_YABI_PLIST "com.asmvik.yabi"
+#define _PATH_YABI_PLIST "%s/Library/LaunchAgents/"_NAME_YABI_PLIST".plist"
 
-#define _YABAI_PLIST \
+#define _YABI_PLIST \
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" \
     "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" \
     "<plist version=\"1.0\">\n" \
     "<dict>\n" \
     "    <key>Label</key>\n" \
-    "    <string>"_NAME_YABAI_PLIST"</string>\n" \
+    "    <string>"_NAME_YABI_PLIST"</string>\n" \
     "    <key>ProgramArguments</key>\n" \
     "    <array>\n" \
     "        <string>%s</string>\n" \
@@ -31,9 +31,9 @@
     " 	     <true/>\n" \
     "    </dict>\n" \
     "    <key>StandardOutPath</key>\n" \
-    "    <string>/tmp/yabai_%s.out.log</string>\n" \
+    "    <string>/tmp/yabi_%s.out.log</string>\n" \
     "    <key>StandardErrorPath</key>\n" \
-    "    <string>/tmp/yabai_%s.err.log</string>\n" \
+    "    <string>/tmp/yabi_%s.err.log</string>\n" \
     "    <key>ProcessType</key>\n" \
     "    <string>Interactive</string>\n" \
     "    <key>Nice</key>\n" \
@@ -83,17 +83,17 @@ static char *populate_plist_path(void)
     char *home = home_ref ? cfstring_copy(home_ref) : NULL;
 
     if (!home) {
-        error("yabai: unable to retrieve home directory! abort..\n");
+        error("yabi: unable to retrieve home directory! abort..\n");
     }
 
-    int size = strlen(_PATH_YABAI_PLIST)-2 + strlen(home) + 1;
+    int size = strlen(_PATH_YABI_PLIST)-2 + strlen(home) + 1;
     char *result = malloc(size);
     if (!result) {
-        error("yabai: could not allocate memory for plist path! abort..\n");
+        error("yabi: could not allocate memory for plist path! abort..\n");
     }
 
     memset(result, 0, size);
-    snprintf(result, size, _PATH_YABAI_PLIST, home);
+    snprintf(result, size, _PATH_YABI_PLIST, home);
 
     return result;
 }
@@ -102,34 +102,34 @@ static char *populate_plist(int *length)
 {
     char *user = getenv("USER");
     if (!user) {
-        error("yabai: 'env USER' not set! abort..\n");
+        error("yabi: 'env USER' not set! abort..\n");
     }
 
     char *path_env = getenv("PATH");
     if (!path_env) {
-        error("yabai: 'env PATH' not set! abort..\n");
+        error("yabi: 'env PATH' not set! abort..\n");
     }
 
     char exe_path[4096];
     unsigned int exe_path_size = sizeof(exe_path);
     if (_NSGetExecutablePath(exe_path, &exe_path_size) < 0) {
-        error("yabai: unable to retrieve path of executable! abort..\n");
+        error("yabi: unable to retrieve path of executable! abort..\n");
     }
 
-    int size = strlen(_YABAI_PLIST)-8 + strlen(exe_path) + strlen(path_env) + (2*strlen(user)) + 1;
+    int size = strlen(_YABI_PLIST)-8 + strlen(exe_path) + strlen(path_env) + (2*strlen(user)) + 1;
     char *result = malloc(size);
     if (!result) {
-        error("yabai: could not allocate memory for plist contents! abort..\n");
+        error("yabi: could not allocate memory for plist contents! abort..\n");
     }
 
     memset(result, 0, size);
-    snprintf(result, size, _YABAI_PLIST, exe_path, path_env, user, user);
+    snprintf(result, size, _YABI_PLIST, exe_path, path_env, user, user);
     *length = size-1;
 
     return result;
 }
 
-static inline void ensure_directory_exists(char *yabai_plist_path)
+static inline void ensure_directory_exists(char *yabi_plist_path)
 {
     //
     // NOTE(asmvik): Temporarily remove filename.
@@ -138,11 +138,11 @@ static inline void ensure_directory_exists(char *yabai_plist_path)
     // the result..
     //
 
-    char *last_slash = strrchr(yabai_plist_path, '/');
+    char *last_slash = strrchr(yabi_plist_path, '/');
     *last_slash = '\0';
 
-    if (!directory_exists(yabai_plist_path)) {
-        mkdir(yabai_plist_path, 0755);
+    if (!directory_exists(yabi_plist_path)) {
+        mkdir(yabi_plist_path, 0755);
     }
 
     //
@@ -152,16 +152,16 @@ static inline void ensure_directory_exists(char *yabai_plist_path)
     *last_slash = '/';
 }
 
-static int service_install_internal(char *yabai_plist_path)
+static int service_install_internal(char *yabi_plist_path)
 {
-    int yabai_plist_length;
-    char *yabai_plist = populate_plist(&yabai_plist_length);
-    ensure_directory_exists(yabai_plist_path);
+    int yabi_plist_length;
+    char *yabi_plist = populate_plist(&yabi_plist_length);
+    ensure_directory_exists(yabi_plist_path);
 
-    FILE *handle = fopen(yabai_plist_path, "w");
+    FILE *handle = fopen(yabi_plist_path, "w");
     if (!handle) return 1;
 
-    size_t bytes = fwrite(yabai_plist, yabai_plist_length, 1, handle);
+    size_t bytes = fwrite(yabi_plist, yabi_plist_length, 1, handle);
     int result = bytes == 1 ? 0 : 1;
     fclose(handle);
 
@@ -170,40 +170,40 @@ static int service_install_internal(char *yabai_plist_path)
 
 static int service_install(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabi_plist_path = populate_plist_path();
 
-    if (file_exists(yabai_plist_path)) {
-        error("yabai: service file '%s' is already installed! abort..\n", yabai_plist_path);
+    if (file_exists(yabi_plist_path)) {
+        error("yabi: service file '%s' is already installed! abort..\n", yabi_plist_path);
     }
 
-    return service_install_internal(yabai_plist_path);
+    return service_install_internal(yabi_plist_path);
 }
 
 static int service_uninstall(void)
 {
-    char *yabai_plist_path = populate_plist_path();
+    char *yabi_plist_path = populate_plist_path();
 
-    if (!file_exists(yabai_plist_path)) {
-        error("yabai: service file '%s' is not installed! abort..\n", yabai_plist_path);
+    if (!file_exists(yabi_plist_path)) {
+        error("yabi: service file '%s' is not installed! abort..\n", yabi_plist_path);
     }
 
-    return unlink(yabai_plist_path) == 0 ? 0 : 1;
+    return unlink(yabi_plist_path) == 0 ? 0 : 1;
 }
 
 static int service_start(void)
 {
-    char *yabai_plist_path = populate_plist_path();
-    if (!file_exists(yabai_plist_path)) {
-        warn("yabai: service file '%s' is not installed! attempting installation..\n", yabai_plist_path);
+    char *yabi_plist_path = populate_plist_path();
+    if (!file_exists(yabi_plist_path)) {
+        warn("yabi: service file '%s' is not installed! attempting installation..\n", yabi_plist_path);
 
-        int result = service_install_internal(yabai_plist_path);
+        int result = service_install_internal(yabi_plist_path);
         if (result) {
-            error("yabai: service file '%s' could not be installed! abort..\n", yabai_plist_path);
+            error("yabi: service file '%s' could not be installed! abort..\n", yabi_plist_path);
         }
     }
 
     char service_target[MAXLEN];
-    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABAI_PLIST);
+    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABI_PLIST);
 
     char domain_target[MAXLEN];
     snprintf(domain_target, sizeof(domain_target), "gui/%d", getuid());
@@ -232,7 +232,7 @@ static int service_start(void)
         // This will also start the program **iff* RunAtLoad is set to true.
         //
 
-        const char *const args2[] = { _PATH_LAUNCHCTL, "bootstrap", domain_target, yabai_plist_path, NULL };
+        const char *const args2[] = { _PATH_LAUNCHCTL, "bootstrap", domain_target, yabi_plist_path, NULL };
         return safe_exec((char *const*)args2, false);
     } else {
 
@@ -249,13 +249,13 @@ static int service_start(void)
 
 static int service_restart(void)
 {
-    char *yabai_plist_path = populate_plist_path();
-    if (!file_exists(yabai_plist_path)) {
-        error("yabai: service file '%s' is not installed! abort..\n", yabai_plist_path);
+    char *yabi_plist_path = populate_plist_path();
+    if (!file_exists(yabi_plist_path)) {
+        error("yabi: service file '%s' is not installed! abort..\n", yabi_plist_path);
     }
 
     char service_target[MAXLEN];
-    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABAI_PLIST);
+    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABI_PLIST);
 
     const char *const args[] = { _PATH_LAUNCHCTL, "kickstart", "-k", service_target, NULL };
     return safe_exec((char *const*)args, false);
@@ -263,13 +263,13 @@ static int service_restart(void)
 
 static int service_stop(void)
 {
-    char *yabai_plist_path = populate_plist_path();
-    if (!file_exists(yabai_plist_path)) {
-        error("yabai: service file '%s' is not installed! abort..\n", yabai_plist_path);
+    char *yabi_plist_path = populate_plist_path();
+    if (!file_exists(yabi_plist_path)) {
+        error("yabi: service file '%s' is not installed! abort..\n", yabi_plist_path);
     }
 
     char service_target[MAXLEN];
-    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABAI_PLIST);
+    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABI_PLIST);
 
     char domain_target[MAXLEN];
     snprintf(domain_target, sizeof(domain_target), "gui/%d", getuid());
@@ -303,7 +303,7 @@ static int service_stop(void)
         // it first).
         //
 
-        const char *const args[] = { _PATH_LAUNCHCTL, "bootout", domain_target, yabai_plist_path, NULL };
+        const char *const args[] = { _PATH_LAUNCHCTL, "bootout", domain_target, yabi_plist_path, NULL };
         safe_exec((char *const*)args, false);
 
         const char *const args2[] = { _PATH_LAUNCHCTL, "disable", service_target, NULL };

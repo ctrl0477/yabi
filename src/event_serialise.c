@@ -422,7 +422,7 @@ bool iss_requires_event_augmentation(void) {
         return cached_result;
     }
 
-    const char *force_override = getenv("YABAI_FORCE_EVENT_AUGMENTATION");
+    const char *force_override = getenv("YABI_FORCE_EVENT_AUGMENTATION");
     if (!force_override) {
         force_override = getenv("ISS_FORCE_EVENT_AUGMENTATION");
     }

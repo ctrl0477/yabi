@@ -1,13 +1,13 @@
 #!/usr/bin/env sh
 
 #
-# This script will install the latest pre-built yabai release from GitHub.
+# This script will install the latest pre-built yabi release from GitHub.
 # Depends on curl, shasum, tar, cp, cut.
 #
-# ARG1:   Directory in which to store the yabai binary; must be an absolutepath.
+# ARG1:   Directory in which to store the yabi binary; must be an absolutepath.
 #         Fallback: /usr/local/bin
 #
-# ARG2:   Directory in which to store the yabai man-page; must be an absolutepath.
+# ARG2:   Directory in which to store the yabi man-page; must be an absolutepath.
 #         Fallback: /usr/local/man/man1
 #
 # Author: Åsmund Vikane
@@ -56,7 +56,7 @@ if [ ! -w "$MAN_DIR" ]; then
 fi
 
 AUTHOR="ctrl0477"
-NAME="yabai"
+NAME="yabi"
 VERSION="10.0.0"
 EXPECTED_HASH="3e078acebdfba8a259fc6aa0a3596e3b1fd9e58d4eff799e776b59f0178cc281"
 TMP_DIR="./${AUTHOR}-${NAME}-v${VERSION}-installer"
@@ -76,11 +76,11 @@ if [ "$FILE_HASH" = "$EXPECTED_HASH" ]; then
     cp -v ./archive/doc/${NAME}.1 ${MAN_DIR}/${NAME}.1
     echo "Finished copying files.."
     echo ""
-    echo "If you want yabai to be managed by launchd (start automatically upon login):"
-    echo "  yabai --start-service"
+    echo "If you want yabi to be managed by launchd (start automatically upon login):"
+    echo "  yabi --start-service"
     echo ""
     echo "When running as a launchd service logs will be found in:"
-    echo "  /tmp/yabai_<user>.[out|err].log"
+    echo "  /tmp/yabi_<user>.[out|err].log"
 else
     echo "Hash does not match the expected value.. abort."
     echo "Expected hash: $EXPECTED_HASH"

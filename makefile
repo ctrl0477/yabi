@@ -8,9 +8,9 @@ SCRIPT_PATH    = ./scripts
 ASSET_PATH     = ./assets
 SMP_PATH       = ./examples
 ARCH_PATH      = ./archive
-YABAI_SRC      = ./src/manifest.m
+YABI_SRC       = ./src/manifest.m
 INFO_PLIST     = $(ASSET_PATH)/Info.plist
-BINS           = $(BUILD_PATH)/yabai
+BINS           = $(BUILD_PATH)/yabi
 
 .PHONY: all asan tsan install man icon archive publish sign clean-build clean
 
@@ -26,14 +26,14 @@ install: BUILD_FLAGS=-std=c11 -Wall -Wextra -DNDEBUG -O3 -fvisibility=hidden -mm
 install: clean-build $(BINS)
 
 man:
-	asciidoctor -b manpage $(DOC_PATH)/yabai.asciidoc -o $(DOC_PATH)/yabai.1
+	asciidoctor -b manpage $(DOC_PATH)/yabi.asciidoc -o $(DOC_PATH)/yabi.1
 
 icon:
-	python3 $(SCRIPT_PATH)/seticon.py $(ASSET_PATH)/icon/2x/icon-512px@2x.png $(BUILD_PATH)/yabai
+	python3 $(SCRIPT_PATH)/seticon.py $(ASSET_PATH)/icon/2x/icon-512px@2x.png $(BUILD_PATH)/yabi
 
 publish:
-	sed -i '' "60s/^VERSION=.*/VERSION=\"$(shell $(BUILD_PATH)/yabai --version | cut -d "v" -f 2)\"/" $(SCRIPT_PATH)/install.sh
-	sed -i '' "61s/^EXPECTED_HASH=.*/EXPECTED_HASH=\"$(shell shasum -a 256 $(BUILD_PATH)/$(shell $(BUILD_PATH)/yabai --version).tar.gz | cut -d " " -f 1)\"/" $(SCRIPT_PATH)/install.sh
+	sed -i '' "60s/^VERSION=.*/VERSION=\"$(shell $(BUILD_PATH)/yabi --version | cut -d "v" -f 2)\"/" $(SCRIPT_PATH)/install.sh
+	sed -i '' "61s/^EXPECTED_HASH=.*/EXPECTED_HASH=\"$(shell shasum -a 256 $(BUILD_PATH)/$(shell $(BUILD_PATH)/yabi --version).tar.gz | cut -d " " -f 1)\"/" $(SCRIPT_PATH)/install.sh
 
 archive: man install sign icon
 	rm -rf $(ARCH_PATH)
@@ -41,26 +41,26 @@ archive: man install sign icon
 	cp -r $(BUILD_PATH) $(ARCH_PATH)/
 	cp -r $(DOC_PATH) $(ARCH_PATH)/
 	cp -r $(SMP_PATH) $(ARCH_PATH)/
-	tar -cvzf $(BUILD_PATH)/$(shell $(BUILD_PATH)/yabai --version).tar.gz $(ARCH_PATH)
+	tar -cvzf $(BUILD_PATH)/$(shell $(BUILD_PATH)/yabi --version).tar.gz $(ARCH_PATH)
 	rm -rf $(ARCH_PATH)
 
 sign:
 	@cert="$(CODESIGN_CERT)"; \
 	if [ -z "$$cert" ]; then \
-		if security find-identity -v -p codesigning 2>/dev/null | grep -q '"yabai-cert"'; then \
-			cert="yabai-cert"; \
+		if security find-identity -v -p codesigning 2>/dev/null | grep -q '"yabi-cert"'; then \
+			cert="yabi-cert"; \
 		else \
 			cert="-"; \
 		fi; \
 	fi; \
-	codesign -fs "$$cert" $(BUILD_PATH)/yabai
+	codesign -fs "$$cert" $(BUILD_PATH)/yabi
 
 clean-build:
 	rm -rf $(BUILD_PATH)
 
 clean: clean-build
 
-$(BUILD_PATH)/yabai: $(YABAI_SRC)
+$(BUILD_PATH)/yabi: $(YABI_SRC)
 	mkdir -p $(BUILD_PATH)
 	xcrun clang $^ $(BUILD_FLAGS) $(CLI_FLAGS) $(FRAMEWORK_PATH) $(FRAMEWORK) -o $@
 	codesign -fs - $@
