@@ -31,31 +31,11 @@
 yabai \- window manager
 .SH "SYNOPSIS"
 .sp
-\fByabai\fP [\fB\-\-load\-sa\fP|\fB\-\-uninstall\-sa\fP|\fB\-\-install\-service\fP|\fB\-\-uninstall\-service\fP|\fB\-\-start\-service\fP|\fB\-\-restart\-service\fP|\fB\-\-stop\-service\fP|\fB\-\-message\fP,\fB\-m\fP \fImsg\fP|\fB\-\-config\fP,\fB\-c\fP \fIconfig_file\fP|\fB\-\-verbose\fP,\fB\-V\fP|\fB\-\-version\fP,\fB\-v\fP|\fB\-\-help\fP,\fB\-h\fP]
+\fByabai\fP [\fB\-\-install\-service\fP|\fB\-\-uninstall\-service\fP|\fB\-\-start\-service\fP|\fB\-\-restart\-service\fP|\fB\-\-stop\-service\fP|\fB\-\-message\fP,\fB\-m\fP \fImsg\fP|\fB\-\-config\fP,\fB\-c\fP \fIconfig_file\fP|\fB\-\-verbose\fP,\fB\-V\fP|\fB\-\-version\fP,\fB\-v\fP|\fB\-\-help\fP,\fB\-h\fP]
 .SH "DESCRIPTION"
 .sp
 \fByabai\fP (provided by \fByabi\fP) is a streamlined tiling window manager for Apple Silicon Macs (macOS 15+) based on binary space partitioning.
 .SH "OPTIONS"
-.sp
-\fB\-\-load\-sa\fP
-.RS 4
-Load the scripting\-addition into Dock.app.
-.br
-Installs and updates the scripting\-addition when necessary.
-.br
-Path is /Library/ScriptingAdditions/yabai.osax.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-uninstall\-sa\fP
-.RS 4
-Uninstall the scripting\-addition. Must be run as root.
-.br
-Path is /Library/ScriptingAdditions/yabai.osax.
-.br
-System Integrity Protection must be partially disabled.
-.RE
 .sp
 \fB\-\-install\-service\fP
 .RS 4
@@ -236,10 +216,6 @@ Windows will keep their zoom\-state through layout changes.
 \fBskip_window_focus_animation\fP [\fI<BOOL_SEL>\fP]
 .RS 4
 Bypass macOS space animation when an application or window on an inactive space is focused.
-.br
-You should only enable this if you do NOT use the scripting addition.
-.br
-The scripting addition implements the same functionality in a more robust way.
 .RE
 .sp
 \fBsplit_ratio\fP [\fI<FLOAT_SEL>\fP]
@@ -339,24 +315,6 @@ yabai \-m space [\fI<SPACE_SEL>\fP] \fI<COMMAND>\fP
 \fB\-\-focus\fP \fI<SPACE_SEL>\fP
 .RS 4
 Focus the given space.
-.RE
-.sp
-\fB\-\-create\fP  [\fI<DISPLAY_SEL>\fP]
-.RS 4
-Create a new space on the given display.
-.br
-If none specified, use the display of the active space instead.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-destroy\fP [\fI<SPACE_SEL>\fP]
-.RS 4
-Remove the given space.
-.br
-If none specified, use the selected space instead.
-.br
-System Integrity Protection must be partially disabled.
 .RE
 .sp
 \fB\-\-swap\fP \fI<SPACE_SEL>\fP

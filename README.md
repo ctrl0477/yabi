@@ -8,12 +8,12 @@
 
 ## About
 
-**yabi** is a streamlined, Apple Silicon–only fork of [&nearr;&nbsp;yabai][gh-yabai] for macOS 15 (Sequoia) and newer, designed to work as an extension to the built-in window manager of macOS.
+**yabi** is a streamlined, Apple Silicon–only, fully SIP-compliant fork of [&nearr;&nbsp;yabai][gh-yabai] for macOS 15 (Sequoia) and newer, designed to work as an extension to the built-in window manager of macOS without disabling System Integrity Protection.
 It uses the `yabai` binary and CLI to let you control your windows, spaces and displays freely, with optional user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
 
 The primary function of yabi is binary space partitioning (BSP) tiling window management; automatically modifying your window layout to allow you to focus on the content of your windows without distractions.
-Core features include BSP/stack/float layouts, focus-follows-mouse, rules and signals, disabling space-switch animations, and creating spaces past macOS's limit of 16 spaces.
-To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support as well as non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, scratchpads, and insert feedback overlays). Existing upstream `yabairc` configurations that set those removed options should remove those lines.
+Core features include BSP/stack/float layouts, focus-follows-mouse, rules and signals, and animation-free space switching—all with macOS System Integrity Protection enabled.
+To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support, the SIP-disabling scripting addition, and non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, scratchpads, and insert feedback overlays). Existing upstream `yabairc` configurations that set those removed options should remove those lines.
 
 ## Installation and Configuration
 
@@ -37,7 +37,7 @@ The compiled binary is written to `./bin/yabai` and is automatically ad-hoc code
 
 ### Configuration
 
-- The [&nearr;&nbsp;yabi&nbsp;wiki][yabai-wiki] has detailed setup instructions (including scripting-addition / SIP configuration) and explains how to uninstall completely.
+- The [&nearr;&nbsp;yabi&nbsp;wiki][yabai-wiki] has detailed setup instructions and explains how to uninstall completely.
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabai-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabai-docs] or the wiki for further information.
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
 
@@ -56,7 +56,6 @@ Please also take note of the following caveats.
 
 |Caveat|Note|
 |-:|:-|
-|System&nbsp;Integrity&nbsp;Protection (Optional)|System Integrity Protection can be (partially) disabled for yabai to inject a scripting addition into Dock.app for controlling windows with functions that require elevated privileges. This enables control of the window server, which is the sole owner of all window connections, and enables additional features of yabai.|
 |Code&nbsp;Signing|When building from source (or installing from HEAD), it is necessary to codesign the binary so it retains its accessibility and automation privileges when updated or rebuilt.|
 |Finder&nbsp;Desktop|Some people disable the Finder Desktop window using an undocumented defaults write command. This breaks focusing of empty spaces and should be avoided when using yabai. To re-activate the Finder Desktop, run: "defaults write com.apple.finder CreateDesktop -bool true".|
 |NSDocument-based&nbsp;Applications|Windows that utilise native macOS tabs such as Terminal and Finder, [do not behave correctly when creating tabs](https://github.com/asmvik/yabai/issues/68). Avoid creating tabs in these applications, consider alternatives that do not use NSDocument's tab system, or make these windows float using rules.|

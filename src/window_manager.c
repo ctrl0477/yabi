@@ -454,11 +454,6 @@ void window_manager_set_menubar_opacity(struct window_manager *wm, float opacity
     SLSSetMenuBarInsetAndAlpha(g_connection, 0, 1, opacity);
 }
 
-void window_manager_adjust_layer(struct window *window, int layer)
-{
-    scripting_addition_set_layer(window->id, layer);
-}
-
 int window_manager_find_rank_of_window_in_list(uint32_t wid, uint32_t *window_list, int window_count)
 {
     for (int i = 0, rank = 0; i < window_count; ++i) {
@@ -1378,7 +1373,6 @@ enum window_op_error window_manager_stack_window(struct window_manager *wm, stru
 
     view_stack_window_node(a_node, b);
     window_manager_add_managed_window(wm, b, a_view);
-    window_manager_adjust_layer(b, LAYER_BELOW);
 
     struct area area = a_node->zoom ? a_node->zoom->area : a_node->area;
     window_manager_animate_window((struct window_capture) { b, area.x, area.y, area.w, area.h });
@@ -1915,7 +1909,6 @@ static void window_manager_validate_windows_on_space(struct window_manager *wm, 
             //
 
             view_remove_window_node(view, window);
-            window_manager_adjust_layer(window, LAYER_NORMAL);
             window_manager_remove_managed_window(wm, window->id);
 
             view_set_flag(view, VIEW_IS_DIRTY);
@@ -1943,7 +1936,6 @@ static void window_manager_check_for_windows_on_space(struct window_manager *wm,
             //
 
             view_remove_window_node(existing_view, window);
-            window_manager_adjust_layer(window, LAYER_NORMAL);
             window_manager_remove_managed_window(wm, window->id);
             view_set_flag(existing_view, VIEW_IS_DIRTY);
         }
@@ -1961,7 +1953,6 @@ static void window_manager_check_for_windows_on_space(struct window_manager *wm,
             //
 
             view_add_window_node(view, window);
-            window_manager_adjust_layer(window, LAYER_BELOW);
             window_manager_add_managed_window(wm, window, view);
             view_set_flag(view, VIEW_IS_DIRTY);
         }

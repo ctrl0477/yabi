@@ -32,14 +32,10 @@ struct space_manager
 enum space_op_error
 {
     SPACE_OP_ERROR_SUCCESS              = 0,
-    SPACE_OP_ERROR_MISSING_SRC          = 1,
-    SPACE_OP_ERROR_INVALID_SRC          = 2,
-    SPACE_OP_ERROR_INVALID_TYPE         = 3,
-    SPACE_OP_ERROR_SAME_SPACE           = 4,
-    SPACE_OP_ERROR_SAME_DISPLAY         = 5,
-    SPACE_OP_ERROR_DISPLAY_IS_ANIMATING = 6,
-    SPACE_OP_ERROR_IN_MISSION_CONTROL   = 7,
-    SPACE_OP_ERROR_SCRIPTING_ADDITION   = 8,
+    SPACE_OP_ERROR_SAME_SPACE           = 1,
+    SPACE_OP_ERROR_SAME_DISPLAY         = 2,
+    SPACE_OP_ERROR_DISPLAY_IS_ANIMATING = 3,
+    SPACE_OP_ERROR_IN_MISSION_CONTROL   = 4,
 };
 
 bool space_manager_query_space(FILE *rsp, uint64_t sid, uint64_t flags);
@@ -89,8 +85,6 @@ void space_manager_move_window_to_space(uint64_t sid, struct window *window);
 bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid);
 enum space_op_error space_manager_focus_space(uint64_t sid);
 enum space_op_error space_manager_swap_space_with_space(uint64_t acting_sid, uint64_t selector_sid);
-enum space_op_error space_manager_destroy_space(uint64_t sid);
-enum space_op_error space_manager_add_space(uint64_t sid);
 void space_manager_assign_process_to_space(pid_t pid, uint64_t sid);
 void space_manager_assign_process_to_all_spaces(pid_t pid);
 bool space_manager_is_window_on_active_space(struct window *window);

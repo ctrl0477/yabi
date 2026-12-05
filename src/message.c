@@ -87,8 +87,6 @@ extern bool g_verbose;
 
 /* --------------------------------DOMAIN SPACE--------------------------------- */
 #define COMMAND_SPACE_FOCUS    "--focus"
-#define COMMAND_SPACE_CREATE   "--create"
-#define COMMAND_SPACE_DESTROY  "--destroy"
 #define COMMAND_SPACE_SWAP     "--swap"
 #define COMMAND_SPACE_EQUALISE "--equalize"
 #define COMMAND_SPACE_BALANCE  "--balance"
@@ -1622,8 +1620,6 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                     daemon_fail(rsp, "cannot focus space because the display is in the middle of an animation.\n");
                 } else if (result == SPACE_OP_ERROR_IN_MISSION_CONTROL) {
                     daemon_fail(rsp, "cannot focus space because mission-control is active.\n");
-                } else if (result == SPACE_OP_ERROR_SCRIPTING_ADDITION) {
-                    daemon_fail(rsp, "cannot focus space due to an error with the scripting-addition.\n");
                 }
             }
         } else if (token_equals(command, COMMAND_SPACE_SWAP)) {
@@ -1639,52 +1635,6 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                 } else if (result == SPACE_OP_ERROR_IN_MISSION_CONTROL) {
                     daemon_fail(rsp, "cannot swap space because mission-control is active.\n");
                 }
-            }
-        } else if (token_equals(command, COMMAND_SPACE_CREATE)) {
-            struct selector selector = parse_display_selector(rsp, &message, display_manager_active_display_id(), true);
-
-            if (token_is_valid(selector.token)) {
-                if (selector.did_parse && selector.did) {
-                    acting_sid = display_space_id(selector.did);
-                } else {
-                    return;
-                }
-            }
-
-            enum space_op_error result = space_manager_add_space(acting_sid);
-            if (result == SPACE_OP_ERROR_MISSING_SRC) {
-                daemon_fail(rsp, "could not locate the space to act on.\n");
-            } else if (result == SPACE_OP_ERROR_DISPLAY_IS_ANIMATING) {
-                daemon_fail(rsp, "cannot create space because the display is in the middle of an animation.\n");
-            } else if (result == SPACE_OP_ERROR_IN_MISSION_CONTROL) {
-                daemon_fail(rsp, "cannot create space because mission-control is active.\n");
-            } else if (result == SPACE_OP_ERROR_SCRIPTING_ADDITION) {
-                daemon_fail(rsp, "cannot create space due to an error with the scripting-addition.\n");
-            }
-        } else if (token_equals(command, COMMAND_SPACE_DESTROY)) {
-            struct selector selector = parse_space_selector(rsp, &message, acting_sid, true);
-
-            if (token_is_valid(selector.token)) {
-                if (selector.did_parse && selector.sid) {
-                    acting_sid = selector.sid;
-                } else {
-                    return;
-                }
-            }
-
-            enum space_op_error result = space_manager_destroy_space(acting_sid);
-            if (result == SPACE_OP_ERROR_MISSING_SRC) {
-                daemon_fail(rsp, "could not locate the space to act on.\n");
-            } else if (result == SPACE_OP_ERROR_INVALID_SRC) {
-                daemon_fail(rsp, "acting space is the last user-space on the source display and cannot be destroyed.\n");
-            } else if (result == SPACE_OP_ERROR_INVALID_TYPE) {
-                daemon_fail(rsp, "cannot destroy a macOS fullscreen space.\n");
-            } else if (result == SPACE_OP_ERROR_DISPLAY_IS_ANIMATING) {
-                daemon_fail(rsp, "cannot destroy space because the display is in the middle of an animation.\n");
-            } else if (result == SPACE_OP_ERROR_IN_MISSION_CONTROL) {
-                daemon_fail(rsp, "cannot destroy space because mission-control is active.\n");
-            } else if (result == SPACE_OP_ERROR_SCRIPTING_ADDITION) {
-                daemon_fail(rsp, "cannot destroy space due to an error with the scripting-addition.\n");
             }
         } else if (token_equals(command, COMMAND_SPACE_EQUALISE)) {
             struct token value = get_token(&message);

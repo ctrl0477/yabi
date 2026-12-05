@@ -131,7 +131,6 @@ void space_manager_untile_window(struct view *view, struct window *window)
 {
     if (view->layout == VIEW_FLOAT) return;
 
-    window_manager_adjust_layer(window, LAYER_NORMAL);
     struct window_node *node = view_remove_window_node(view, window);
     if (!node) return;
 
@@ -434,7 +433,6 @@ struct view *space_manager_tile_window_on_space_with_insertion_point(struct spac
     struct view *view = space_manager_find_view(sm, sid);
     if (view->layout == VIEW_FLOAT) return view;
 
-    window_manager_adjust_layer(window, LAYER_BELOW);
     struct window_node *node = view_add_window_node_with_insertion_point(view, window, insertion_point);
     assert(node);
 
@@ -693,44 +691,6 @@ void space_manager_move_window_to_space(uint64_t sid, struct window *window)
     }
 }
 
-static inline uint64_t space_manager_find_first_user_space_for_display(uint32_t did)
-{
-    int count;
-    uint64_t *space_list = display_space_list(did, &count);
-    if (!space_list) return 0;
-
-    for (int i = 0; i < count; ++i) {
-        uint64_t sid = space_list[i];
-
-        if (space_is_user(sid)) {
-            return sid;
-        }
-    }
-
-    return 0;
-}
-
-static inline bool space_manager_is_space_last_user_space(uint64_t sid)
-{
-    bool result = true;
-
-    int count;
-    uint64_t *space_list = display_space_list(space_display_id(sid), &count);
-    if (!space_list) return true;
-
-    for (int i = 0; i < count; ++i) {
-        uint64_t c_sid = space_list[i];
-        if (sid == c_sid) continue;
-
-        if (space_is_user(c_sid)) {
-            result = false;
-            break;
-        }
-    }
-
-    return result;
-}
-
 static enum space_op_error space_manager_swap_space_with_space_on_display(uint32_t a_did, uint64_t a_sid, uint32_t b_did, uint64_t b_sid)
 {
     if (display_manager_display_is_animating(a_did)) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
@@ -918,59 +878,12 @@ enum space_op_error space_manager_focus_space(uint64_t sid)
     uint64_t cur_sid = space_manager_active_space();
     if (cur_sid == sid) return SPACE_OP_ERROR_SAME_SPACE;
 
-    uint32_t cur_did = space_display_id(cur_sid);
     uint32_t new_did = space_display_id(sid);
-    bool focus_display = cur_did != new_did;
-
     bool is_animating = display_manager_display_is_animating(new_did);
     if (is_animating) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
 
-    if (scripting_addition_focus_space(sid)) {
-        if (focus_display) {
-            display_manager_focus_display(new_did, sid);
-        }
-    } else {
-        space_manager_focus_space_using_gesture(new_did, sid);
-    }
-
+    space_manager_focus_space_using_gesture(new_did, sid);
     return SPACE_OP_ERROR_SUCCESS;
-}
-
-enum space_op_error space_manager_destroy_space(uint64_t sid)
-{
-    bool is_in_mc = mission_control_is_active();
-    if (is_in_mc) return SPACE_OP_ERROR_IN_MISSION_CONTROL;
-
-    if (!sid) return SPACE_OP_ERROR_MISSING_SRC;
-    if (!space_is_user(sid)) return SPACE_OP_ERROR_INVALID_TYPE;
-    if (space_manager_is_space_last_user_space(sid)) return SPACE_OP_ERROR_INVALID_SRC;
-
-    uint32_t did = space_display_id(sid);
-    uint64_t first_sid = space_manager_find_first_user_space_for_display(did);
-
-    bool is_animating = display_manager_display_is_animating(did);
-    if (is_animating) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
-
-    bool success = scripting_addition_destroy_space(sid);
-    if (!success) return SPACE_OP_ERROR_SCRIPTING_ADDITION;
-
-    if (first_sid) {
-        window_manager_validate_and_check_for_windows_on_space(&g_space_manager, &g_window_manager, first_sid);
-    }
-
-    return SPACE_OP_ERROR_SUCCESS;
-}
-
-enum space_op_error space_manager_add_space(uint64_t sid)
-{
-    bool is_in_mc = mission_control_is_active();
-    if (is_in_mc) return SPACE_OP_ERROR_IN_MISSION_CONTROL;
-    if (!sid)     return SPACE_OP_ERROR_MISSING_SRC;
-
-    bool is_animating = display_manager_display_is_animating(space_display_id(sid));
-    if (is_animating) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
-
-    return scripting_addition_create_space(sid) ? SPACE_OP_ERROR_SUCCESS : SPACE_OP_ERROR_SCRIPTING_ADDITION;
 }
 
 void space_manager_assign_process_to_space(pid_t pid, uint64_t sid)
