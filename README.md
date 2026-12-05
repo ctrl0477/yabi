@@ -1,31 +1,12 @@
-<!-- Please be careful editing the below HTML, as GitHub is quite finicky with anything that looks like an HTML tag in GitHub Flavoured Markdown. -->
-<p align="center">
-  <img width="75%" src="assets/banner/banner.svg" alt="Banner">
-</p>
-<p align="center">
-  <b>yabi — Streamlined tiling window management for Apple Silicon Macs (a fork of <a href="https://github.com/asmvik/yabai">yabai</a>).</b>
-</p>
-<p align="center">
-  <a href="https://github.com/ctrl0477/yabi/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/ctrl0477/yabi.svg?color=green" alt="License Badge">
-  </a>
-  <a href="https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc">
-    <img src="https://img.shields.io/badge/view-documentation-green.svg" alt="Documentation Badge">
-  </a>
-  <a href="https://github.com/ctrl0477/yabi/wiki">
-    <img src="https://img.shields.io/badge/view-wiki-green.svg" alt="Wiki Badge">
-  </a>
-  <a href="https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md">
-    <img src="https://img.shields.io/badge/view-changelog-green.svg" alt="Changelog Badge">
-  </a>
-  <a href="https://github.com/ctrl0477/yabi/releases">
-    <img src="https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green" alt="Version Badge">
-  </a>
-</p>
+# yabi, a streamlined yabai fork
+
+[![License Badge](https://img.shields.io/github/license/ctrl0477/yabi.svg?color=green)](https://github.com/ctrl0477/yabi/blob/main/LICENSE)
+[![Documentation Badge](https://img.shields.io/badge/view-documentation-green.svg)](https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc)
+[![Wiki Badge](https://img.shields.io/badge/view-wiki-green.svg)](https://github.com/ctrl0477/yabi/wiki)
+[![Changelog Badge](https://img.shields.io/badge/view-changelog-green.svg)](https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md)
+[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/releases)
 
 ## About
-
-<img align="right" width="40%" src="assets/screenshot.png" alt="Screenshot">
 
 **yabi** is a streamlined, Apple Silicon–only fork of [&nearr;&nbsp;yabai][gh-yabai] for macOS 15 (Sequoia) and newer, designed to work as an extension to the built-in window manager of macOS.
 It uses the `yabai` binary and CLI to let you control your windows, spaces and displays freely, with optional user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
@@ -88,16 +69,6 @@ Please also take note of the following caveats.
 yabi is a fork of [&nearr;&nbsp;yabai][gh-yabai] by Åsmund Vikane and is licensed under the [&nearr;&nbsp;MIT&nbsp;License][yabai-license], a short and simple permissive licence with conditions only requiring preservation of copyright and licence notices.
 Licensed works, modifications, and larger works may be distributed under different terms and without source code.
 
-Thanks to [@fools-mate][gh-fools-mate] for creating a logo and banner for this project and making them available for free.
-
-Thanks to [@dominiklohmann][gh-dominiklohmann] for contributing great documentation, support, and more, for free.
-
-## Disclaimer
-
-Use at your own discretion.
-I take no responsibility if anything should happen to your machine while trying to install, test or otherwise use this software in any form.
-You acknowledge that you understand the potential risk that may come from disabling [&nearr;&nbsp;System&nbsp;Integrity&nbsp;Protection][external-about-sip] on your system, and I make no recommendation as to whether you should or should not disable System Integrity Protection.
-
 ---
 
 *as per release v8.0.0*
@@ -112,8 +83,3 @@ You acknowledge that you understand the potential risk that may come from disabl
 <!-- Links to other GitHub projects/users -->
 [gh-yabai]: https://github.com/asmvik/yabai
 [gh-skhd]: https://github.com/asmvik/skhd
-[gh-fools-mate]: https://github.com/fools-mate
-[gh-dominiklohmann]: https://github.com/dominiklohmann
-
-<!-- External links -->
-[external-about-sip]: https://support.apple.com/en-us/HT204899
