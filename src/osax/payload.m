@@ -33,27 +33,16 @@
 #define unpack(v) memcpy(&v, message, sizeof(v)); message += sizeof(v)
 
 extern int SLSMainConnectionID(void);
-extern CGError SLSGetConnectionPSN(int cid, ProcessSerialNumber *psn);
-extern OSStatus SLSMoveWindowWithGroup(int cid, uint32_t wid, CGPoint *point);
-extern CGError SLSReassociateWindowsSpacesByGeometry(int cid, CFArrayRef window_list);
-extern CGError SLSGetWindowOwner(int cid, uint32_t wid, int *window_cid);
-extern CGError SLSSetWindowTags(int cid, uint32_t wid, uint64_t *tags, size_t tag_size);
-extern CGError SLSClearWindowTags(int cid, uint32_t wid, uint64_t *tags, size_t tag_size);
-extern CGError SLSOrderWindow(int cid, uint32_t wid, int order, uint32_t rel_wid);
 extern void SLSManagedDisplaySetCurrentSpace(int cid, CFStringRef display_ref, uint64_t sid);
 extern uint64_t SLSManagedDisplayGetCurrentSpace(int cid, CFStringRef display_ref);
 extern CFStringRef SLSCopyManagedDisplayForSpace(int cid, uint64_t sid);
-extern void SLSMoveWindowsToManagedSpace(int cid, CFArrayRef window_list, uint64_t sid);
 extern void SLSShowSpaces(int cid, CFArrayRef space_list);
 extern void SLSHideSpaces(int cid, CFArrayRef space_list);
 extern CGError SLSSetWindowSubLevel(int cid, uint32_t wid, int level);
 
 static id dock_spaces;
-static id dp_desktop_picture_manager;
 static uint64_t add_space_fp;
 static uint64_t remove_space_fp;
-static uint64_t move_space_fp;
-static uint64_t set_front_window_fp;
 static uint64_t animation_time_addr;
 
 static pthread_t daemon_thread;
@@ -177,30 +166,6 @@ static void init_instances()
         dock_spaces = [(*(id *)(baseaddr + dock_spaces_offset)) retain];
     }
 
-    uint64_t dppm_addr = hex_find_seq(baseaddr + get_dppm_offset(os_version), get_dppm_pattern(os_version));
-    if (dppm_addr == 0) {
-        dp_desktop_picture_manager = nil;
-        NSLog(@"[yabai-sa] could not locate pointer to dppm! moving spaces will not work!");
-    } else {
-        uint64_t dppm_offset = decode_adrp_add(dppm_addr, dppm_addr - baseaddr);
-        NSLog(@"[yabai-sa] (0x%llx) dppm found at address 0x%llX (0x%llx)", baseaddr, dppm_offset, dppm_offset - baseaddr);
-        dp_desktop_picture_manager = [(*(id *)(baseaddr + dppm_offset)) retain];
-
-        //
-        // @hack
-        //
-        // NOTE(asmvik): For whatever reason, in Sonoma, DPDesktopPictureManager is initialised and swapped
-        // to an alternate storage location instead of where it used to be stored in previous macOS versions..
-        //
-        // This alternate storage location resides 8-bytes before the usual location, so we simply do
-        // the subtract to arrive at the correct location in cases where the usual location is null.
-        //
-
-        if (dp_desktop_picture_manager == nil) {
-            dp_desktop_picture_manager = [(*(id *)(baseaddr + dppm_offset - 0x8)) retain];
-        }
-    }
-
     uint64_t add_space_addr = hex_find_seq(baseaddr + get_add_space_offset(os_version), get_add_space_pattern(os_version));
     if (add_space_addr == 0x0) {
         NSLog(@"[yabai-sa] failed to get pointer to addSpace function..");
@@ -217,24 +182,6 @@ static void init_instances()
     } else {
         NSLog(@"[yabai-sa] (0x%llx) removeSpace found at address 0x%llX (0x%llx)", baseaddr, remove_space_addr, remove_space_addr - baseaddr);
         remove_space_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) remove_space_addr, ptrauth_key_asia, 0);
-    }
-
-    uint64_t move_space_addr = hex_find_seq(baseaddr + get_move_space_offset(os_version), get_move_space_pattern(os_version));
-    if (move_space_addr == 0x0) {
-        NSLog(@"[yabai-sa] failed to get pointer to moveSpace function..");
-        move_space_fp = 0;
-    } else {
-        NSLog(@"[yabai-sa] (0x%llx) moveSpace found at address 0x%llX (0x%llx)", baseaddr, move_space_addr, move_space_addr - baseaddr);
-        move_space_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) move_space_addr, ptrauth_key_asia, 0);
-    }
-
-    uint64_t set_front_window_addr = hex_find_seq(baseaddr + get_set_front_window_offset(os_version), get_set_front_window_pattern(os_version));
-    if (set_front_window_addr == 0x0) {
-        NSLog(@"[yabai-sa] failed to get pointer to setFrontWindow function..");
-        set_front_window_fp = 0;
-    } else {
-        NSLog(@"[yabai-sa] (0x%llx) setFrontWindow found at address 0x%llX (0x%llx)", baseaddr, set_front_window_addr, set_front_window_addr - baseaddr);
-        set_front_window_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) set_front_window_addr, ptrauth_key_asia, 0);
     }
 
     animation_time_addr = hex_find_seq(baseaddr + get_fix_animation_offset(os_version), get_fix_animation_pattern(os_version));
@@ -315,61 +262,6 @@ static inline id display_space_for_space_with_id(uint64_t space_id)
     return nil;
 }
 
-static void do_space_move(char *message)
-{
-    if (dock_spaces == nil || dp_desktop_picture_manager == nil || move_space_fp == 0) return;
-
-    uint64_t source_space_id, dest_space_id, source_prev_space_id;
-    unpack(source_space_id);
-    unpack(dest_space_id);
-    unpack(source_prev_space_id);
-
-    bool focus_dest_space;
-    unpack(focus_dest_space);
-
-    CFStringRef source_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), source_space_id);
-    id source_space = space_for_display_with_id(source_display_uuid, source_space_id);
-    id source_display_space = display_space_for_display_uuid(source_display_uuid);
-
-    CFStringRef dest_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
-    id dest_space = space_for_display_with_id(dest_display_uuid, dest_space_id);
-    unsigned dest_display_id = ((unsigned (*)(id, SEL, id)) objc_msgSend)(dock_spaces, @selector(displayIDForSpace:), dest_space);
-    id dest_display_space = display_space_for_display_uuid(dest_display_uuid);
-
-    if (source_prev_space_id) {
-        NSArray *ns_source_space = @[ @(source_space_id) ];
-        NSArray *ns_dest_space = @[ @(source_prev_space_id) ];
-        id new_source_space = space_for_display_with_id(source_display_uuid, source_prev_space_id);
-        SLSShowSpaces(SLSMainConnectionID(), (__bridge CFArrayRef) ns_dest_space);
-        SLSHideSpaces(SLSMainConnectionID(), (__bridge CFArrayRef) ns_source_space);
-        SLSManagedDisplaySetCurrentSpace(SLSMainConnectionID(), source_display_uuid, source_prev_space_id);
-        set_ivar_value(source_display_space, "_currentSpace", [new_source_space retain]);
-        [ns_dest_space release];
-        [ns_source_space release];
-    }
-
-    asm__call_move_space(source_space, dest_space, dest_display_uuid, dock_spaces, move_space_fp);
-
-    dispatch_sync(dispatch_get_main_queue(), ^{
-        ((void (*)(id, SEL, id, unsigned, CFStringRef)) objc_msgSend)(dp_desktop_picture_manager, @selector(moveSpace:toDisplay:displayUUID:), source_space, dest_display_id, dest_display_uuid);
-    });
-
-    if (focus_dest_space) {
-        uint64_t new_source_space_id = SLSManagedDisplayGetCurrentSpace(SLSMainConnectionID(), source_display_uuid);
-        id new_source_space = space_for_display_with_id(source_display_uuid, new_source_space_id);
-        set_ivar_value(source_display_space, "_currentSpace", [new_source_space retain]);
-
-        NSArray *ns_dest_monitor_space = @[ @(dest_space_id) ];
-        SLSHideSpaces(SLSMainConnectionID(), (__bridge CFArrayRef) ns_dest_monitor_space);
-        SLSManagedDisplaySetCurrentSpace(SLSMainConnectionID(), dest_display_uuid, source_space_id);
-        set_ivar_value(dest_display_space, "_currentSpace", [source_space retain]);
-        [ns_dest_monitor_space release];
-    }
-
-    CFRelease(source_display_uuid);
-    CFRelease(dest_display_uuid);
-}
-
 typedef void (*remove_space_call)(id space, id display_space, id dock_spaces, uint64_t space_id1, uint64_t space_id2);
 static void do_space_destroy(char *message)
 {
@@ -446,24 +338,6 @@ static void do_space_focus(char *message)
     }
 }
 
-static void do_window_move(char *message)
-{
-    uint32_t wid;
-    unpack(wid);
-    if (!wid) return;
-
-    int x, y;
-    unpack(x);
-    unpack(y);
-
-    CGPoint point = CGPointMake(x, y);
-    SLSMoveWindowWithGroup(SLSMainConnectionID(), wid, &point);
-
-    NSArray *window_list = @[ @(wid) ];
-    SLSReassociateWindowsSpacesByGeometry(SLSMainConnectionID(), (__bridge CFArrayRef) window_list);
-    [window_list release];
-}
-
 static void do_window_layer(char *message)
 {
     uint32_t wid;
@@ -476,108 +350,13 @@ static void do_window_layer(char *message)
     SLSSetWindowSubLevel(SLSMainConnectionID(), wid, CGWindowLevelForKey(layer));
 }
 
-static void do_window_sticky(char *message)
-{
-    uint32_t wid;
-    unpack(wid);
-    if (!wid) return;
-
-    bool value;
-    unpack(value);
-
-    uint64_t tags = (1 << 11);
-    if (value == 1) {
-        SLSSetWindowTags(SLSMainConnectionID(), wid, &tags, 64);
-    } else {
-        SLSClearWindowTags(SLSMainConnectionID(), wid, &tags, 64);
-    }
-}
-
-typedef void (*focus_window_call)(ProcessSerialNumber psn, uint32_t wid);
-static void do_window_focus(char *message)
-{
-    if (set_front_window_fp == 0) return;
-
-    int window_connection;
-    ProcessSerialNumber window_psn;
-
-    uint32_t wid;
-    unpack(wid);
-
-    SLSGetWindowOwner(SLSMainConnectionID(), wid, &window_connection);
-    SLSGetConnectionPSN(SLSMainConnectionID(), &window_psn);
-
-    ((focus_window_call) set_front_window_fp)(window_psn, wid);
-}
-
-static void do_window_order(char *message)
-{
-    uint32_t a_wid;
-    unpack(a_wid);
-    if (!a_wid) return;
-
-    int order;
-    unpack(order);
-
-    uint32_t b_wid;
-    unpack(b_wid);
-
-    SLSOrderWindow(SLSMainConnectionID(), a_wid, order, b_wid);
-}
-
-static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int count, CFNumberType type)
-{
-    CFNumberRef temp[count];
-
-    for (int i = 0; i < count; ++i) {
-        temp[i] = CFNumberCreate(NULL, type, ((char *)values) + (size * i));
-    }
-
-    CFArrayRef result = CFArrayCreate(NULL, (const void **)temp, count, &kCFTypeArrayCallBacks);
-
-    for (int i = 0; i < count; ++i) {
-        CFRelease(temp[i]);
-    }
-
-    return result;
-}
-
-static void do_window_list_move_to_space(char *message)
-{
-    uint64_t sid;
-    unpack(sid);
-
-    int count = 0;
-    unpack(count);
-
-    CFArrayRef window_list_ref = cfarray_of_cfnumbers((uint32_t*)message, sizeof(uint32_t), count, kCFNumberSInt32Type);
-    SLSMoveWindowsToManagedSpace(SLSMainConnectionID(), window_list_ref, sid);
-    CFRelease(window_list_ref);
-}
-
-static void do_window_move_to_space(char *message)
-{
-    uint64_t sid;
-    unpack(sid);
-
-    uint32_t wid;
-    unpack(wid);
-
-    CFArrayRef window_list_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
-    SLSMoveWindowsToManagedSpace(SLSMainConnectionID(), window_list_ref, sid);
-    CFRelease(window_list_ref);
-}
-
 static void do_handshake(int sockfd)
 {
     uint32_t attrib = 0;
 
     if (dock_spaces != nil)                attrib |= OSAX_ATTRIB_DOCK_SPACES;
-    if (dp_desktop_picture_manager != nil) attrib |= OSAX_ATTRIB_DPPM;
     if (add_space_fp)                      attrib |= OSAX_ATTRIB_ADD_SPACE;
     if (remove_space_fp)                   attrib |= OSAX_ATTRIB_REM_SPACE;
-    if (move_space_fp)                     attrib |= OSAX_ATTRIB_MOV_SPACE;
-    if (set_front_window_fp)               attrib |= OSAX_ATTRIB_SET_WINDOW;
     if (animation_time_addr)               attrib |= OSAX_ATTRIB_ANIM_TIME;
 
     char bytes[BUFSIZ] = {};
@@ -609,29 +388,8 @@ static void handle_message(int sockfd, char *message)
     case SA_OPCODE_SPACE_DESTROY: {
         do_space_destroy(message);
     } break;
-    case SA_OPCODE_SPACE_MOVE: {
-        do_space_move(message);
-    } break;
-    case SA_OPCODE_WINDOW_MOVE: {
-        do_window_move(message);
-    } break;
     case SA_OPCODE_WINDOW_LAYER: {
         do_window_layer(message);
-    } break;
-    case SA_OPCODE_WINDOW_STICKY: {
-        do_window_sticky(message);
-    } break;
-    case SA_OPCODE_WINDOW_FOCUS: {
-        do_window_focus(message);
-    } break;
-    case SA_OPCODE_WINDOW_ORDER: {
-        do_window_order(message);
-    } break;
-    case SA_OPCODE_WINDOW_LIST_TO_SPACE: {
-        do_window_list_move_to_space(message);
-    } break;
-    case SA_OPCODE_WINDOW_TO_SPACE: {
-        do_window_move_to_space(message);
     } break;
     }
 }

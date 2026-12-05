@@ -87,8 +87,6 @@ REGEX       := https://www.gnu.org/software/findutils/manual/html_node/find_html
 
 LABEL       := arbitrary string/text used as an identifier
 
-LAYER       := below | normal | above | auto
-
 BOOL_SEL    := on | off
 
 FLOAT_SEL   := 0 < <value> <= 1.0
@@ -231,11 +229,6 @@ COMMAND
 *--focus* '<DISPLAY_SEL>'::
     Focus the given display.
 
-*--space* '<SPACE_SEL>'::
-    The given space will become visible on the selected display, without changing focus. +
-    The given space must belong to the selected display. +
-    System Integrity Protection must be partially disabled.
-
 *--label* ['<LABEL>']::
     Label the selected display, allowing that label to be used as an alias in commands that take a `DISPLAY_SEL` parameter. +
     If the command is called without an argument it will try to remove a previously assigned label.
@@ -254,13 +247,6 @@ COMMAND
 *--focus* '<SPACE_SEL>'::
     Focus the given space.
 
-*--switch* '<SPACE_SEL>'::
-    The selected space will always be the currently focused space. +
-    The given space substitutes the selected space, gaining focus. +
-    If the selected space and the given space belong to different displays, this behaves like '--swap'. +
-    If the selected space and the given space belong to the same display, this behaves like '--focus'. +
-    System Integrity Protection must be partially disabled.
-
 *--create*  ['<DISPLAY_SEL>']::
     Create a new space on the given display. +
     If none specified, use the display of the active space instead. +
@@ -271,20 +257,9 @@ COMMAND
     If none specified, use the selected space instead. +
     System Integrity Protection must be partially disabled.
 
-*--move* '<SPACE_SEL>'::
-    Move position of the selected space to the position of the given space. +
-    The selected space and given space must both belong to the same display. +
-    System Integrity Protection must be partially disabled.
-
 *--swap* '<SPACE_SEL>'::
-    Swap the selected space with the given space. +
-    If the selected space and given space belong to different displays, all the windows will swap. +
-    If the selected space and given space belong to the same display, the actual spaces will swap. +
-    System Integrity Protection must be partially disabled.
-
-*--display* '<DISPLAY_SEL>'::
-    Send the selected space to the given display. +
-    System Integrity Protection must be partially disabled.
+    Swap all windows between the selected space and the given space. +
+    The selected space and given space must belong to different displays.
 
 *--equalize* ['x-axis|y-axis']::
     Reset the split ratios on the selected space to the default value along the given axis. +
@@ -381,23 +356,8 @@ COMMAND
     If type is 'rel' the split ratio of the selected window is changed by 'dr', otherwise 'dr' will become the new split ratio. +
     A positive/negative delta will increase/decrease the size of the left-child.
 
-*--toggle* 'float|sticky|split|zoom-parent|zoom-fullscreen|windowed-fullscreen|native-fullscreen'::
-    Toggle the given property of the selected window. +
-    The following properties require System Integrity Protection to be partially disabled: sticky.
-
-*--sub-layer* '<LAYER>'::
-    Set the stacking sub-layer of the selected window. +
-    The window will no longer be eligible for automatic change in sub-layer when managed/unmanaged. +
-    Specify the value 'auto' to reset back to normal and make it become automatically managed. +
-    System Integrity Protection must be partially disabled.
-
-*--raise* ['<WINDOW_SEL>']::
-    Orders the selected window above the given window, or to the front within its layer. +
-    System Integrity Protection must be partially disabled.
-
-*--lower* ['<WINDOW_SEL>']::
-    Orders the selected window below the given window, or to the back within its layer. +
-    System Integrity Protection must be partially disabled.
+*--toggle* 'float|split|zoom-parent|zoom-fullscreen|windowed-fullscreen|native-fullscreen'::
+    Toggle the given property of the selected window.
 
 Query
 ~~~~~~
@@ -545,8 +505,7 @@ Rule
 
 All rules that match the given filter will be applied in the order they were registered. +
 If multiple rules specify a value for the same property, the latter rule will end up overriding that value. +
-If the display and space properties are both set, the space property will take precedence. +
-The following properties require System Integrity Protection to be partially disabled: sticky, sub-layer.
+If the display and space properties are both set, the space property will take precedence.
 
 General Syntax
 ^^^^^^^^^^^^^^
@@ -601,18 +560,8 @@ ARGUMENT
     Window should be managed (tile vs float). +
     Most windows will be managed automatically, so this should mainly be used to make a window float.
 
-*sticky='<BOOL_SEL>'*::
-    Window appears on all spaces. +
-    System Integrity Protection must be partially disabled.
-
 *mouse_follows_focus='<BOOL_SEL>'*::
     When focusing the window, put the mouse at its centre. Overrides the global *mouse_follows_focus* setting.
-
-*sub-layer='<LAYER>'*::
-    Window is ordered within the given stacking sub-layer. +
-    The window will no longer be eligible for automatic change in sub-layer when managed/unmanaged. +
-    Specify the value 'auto' to reset back to normal and make it become automatically managed. +
-    System Integrity Protection must be partially disabled.
 
 *native-fullscreen='<BOOL_SEL>'*::
     Window should enter native macOS fullscreen mode.
@@ -636,9 +585,7 @@ DATAFORMAT
     "space": number,
     "follow_space": bool,
     "manage": bool (optional),
-    "sticky": bool (optional),
     "mouse_follows_focus": bool (optional),
-    "sub-layer": string,
     "native-fullscreen": bool (optional),
     "grid": string,
     "one-shot": bool,

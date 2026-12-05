@@ -430,7 +430,7 @@ void window_serialise(FILE *rsp, struct window *window, uint64_t flags)
 
     if ((flags & WINDOW_PROPERTY_IS_VISIBLE) ||
         (flags & WINDOW_PROPERTY_IS_STICKY)) {
-        is_sticky = window_check_flag(window, WINDOW_STICKY) || window_is_sticky(window->id);
+        is_sticky = window_is_sticky(window->id);
     }
 
     bool did_output = false;
@@ -1059,10 +1059,6 @@ struct window *window_create(struct application *application, AXUIElementRef win
     if ((window_is_fullscreen(window)) ||
         (space_is_fullscreen(window_space(window->id)))) {
         window_set_flag(window, WINDOW_FULLSCREEN);
-    }
-
-    if (window_is_sticky(window->id)) {
-        window_set_flag(window, WINDOW_STICKY);
     }
 
     return window;

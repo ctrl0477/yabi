@@ -126,8 +126,6 @@ REGEX\&       := \c
 
 LABEL\&       := arbitrary string/text used as an identifier
 
-LAYER\&       := below | normal | above | auto
-
 BOOL_SEL\&    := on | off
 
 FLOAT_SEL\&   := 0 < <value> <= 1.0
@@ -326,15 +324,6 @@ yabai \-m display [\fI<DISPLAY_SEL\fP>] \fI<COMMAND>\fP
 Focus the given display.
 .RE
 .sp
-\fB\-\-space\fP \fI<SPACE_SEL>\fP
-.RS 4
-The given space will become visible on the selected display, without changing focus.
-.br
-The given space must belong to the selected display.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
 \fB\-\-label\fP [\fI<LABEL>\fP]
 .RS 4
 Label the selected display, allowing that label to be used as an alias in commands that take a \f(CRDISPLAY_SEL\fP parameter.
@@ -350,19 +339,6 @@ yabai \-m space [\fI<SPACE_SEL>\fP] \fI<COMMAND>\fP
 \fB\-\-focus\fP \fI<SPACE_SEL>\fP
 .RS 4
 Focus the given space.
-.RE
-.sp
-\fB\-\-switch\fP \fI<SPACE_SEL>\fP
-.RS 4
-The selected space will always be the currently focused space.
-.br
-The given space substitutes the selected space, gaining focus.
-.br
-If the selected space and the given space belong to different displays, this behaves like \fI\-\-swap\fP.
-.br
-If the selected space and the given space belong to the same display, this behaves like \fI\-\-focus\fP.
-.br
-System Integrity Protection must be partially disabled.
 .RE
 .sp
 \fB\-\-create\fP  [\fI<DISPLAY_SEL>\fP]
@@ -383,31 +359,11 @@ If none specified, use the selected space instead.
 System Integrity Protection must be partially disabled.
 .RE
 .sp
-\fB\-\-move\fP \fI<SPACE_SEL>\fP
-.RS 4
-Move position of the selected space to the position of the given space.
-.br
-The selected space and given space must both belong to the same display.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
 \fB\-\-swap\fP \fI<SPACE_SEL>\fP
 .RS 4
-Swap the selected space with the given space.
+Swap all windows between the selected space and the given space.
 .br
-If the selected space and given space belong to different displays, all the windows will swap.
-.br
-If the selected space and given space belong to the same display, the actual spaces will swap.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-display\fP \fI<DISPLAY_SEL>\fP
-.RS 4
-Send the selected space to the given display.
-.br
-System Integrity Protection must be partially disabled.
+The selected space and given space must belong to different displays.
 .RE
 .sp
 \fB\-\-equalize\fP [\fIx\-axis|y\-axis\fP]
@@ -560,36 +516,9 @@ If type is \fIrel\fP the split ratio of the selected window is changed by \fIdr\
 A positive/negative delta will increase/decrease the size of the left\-child.
 .RE
 .sp
-\fB\-\-toggle\fP \fIfloat|sticky|split|zoom\-parent|zoom\-fullscreen|windowed\-fullscreen|native\-fullscreen\fP
+\fB\-\-toggle\fP \fIfloat|split|zoom\-parent|zoom\-fullscreen|windowed\-fullscreen|native\-fullscreen\fP
 .RS 4
 Toggle the given property of the selected window.
-.br
-The following properties require System Integrity Protection to be partially disabled: sticky.
-.RE
-.sp
-\fB\-\-sub\-layer\fP \fI<LAYER>\fP
-.RS 4
-Set the stacking sub\-layer of the selected window.
-.br
-The window will no longer be eligible for automatic change in sub\-layer when managed/unmanaged.
-.br
-Specify the value \fIauto\fP to reset back to normal and make it become automatically managed.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-raise\fP [\fI<WINDOW_SEL>\fP]
-.RS 4
-Orders the selected window above the given window, or to the front within its layer.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-lower\fP [\fI<WINDOW_SEL>\fP]
-.RS 4
-Orders the selected window below the given window, or to the back within its layer.
-.br
-System Integrity Protection must be partially disabled.
 .RE
 .SS "Query"
 .SS "General Syntax"
@@ -765,8 +694,6 @@ All rules that match the given filter will be applied in the order they were reg
 If multiple rules specify a value for the same property, the latter rule will end up overriding that value.
 .br
 If the display and space properties are both set, the space property will take precedence.
-.br
-The following properties require System Integrity Protection to be partially disabled: sticky, sub\-layer.
 .SS "General Syntax"
 .sp
 yabai \-m rule \fI<COMMAND>\fP
@@ -847,27 +774,9 @@ Window should be managed (tile vs float).
 Most windows will be managed automatically, so this should mainly be used to make a window float.
 .RE
 .sp
-\fBsticky=\fI<BOOL_SEL>\fP\fP
-.RS 4
-Window appears on all spaces.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
 \fBmouse_follows_focus=\fI<BOOL_SEL>\fP\fP
 .RS 4
 When focusing the window, put the mouse at its centre. Overrides the global \fBmouse_follows_focus\fP setting.
-.RE
-.sp
-\fBsub\-layer=\fI<LAYER>\fP\fP
-.RS 4
-Window is ordered within the given stacking sub\-layer.
-.br
-The window will no longer be eligible for automatic change in sub\-layer when managed/unmanaged.
-.br
-Specify the value \fIauto\fP to reset back to normal and make it become automatically managed.
-.br
-System Integrity Protection must be partially disabled.
 .RE
 .sp
 \fBnative\-fullscreen=\fI<BOOL_SEL>\fP\fP
@@ -895,9 +804,7 @@ Set window frame based on a self\-defined grid.
     "space": number,
     "follow_space": bool,
     "manage": bool (optional),
-    "sticky": bool (optional),
     "mouse_follows_focus": bool (optional),
-    "sub\-layer": string,
     "native\-fullscreen": bool (optional),
     "grid": string,
     "one\-shot": bool,

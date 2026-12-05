@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Removed
+- Trimmed non-core and redundant scripting-addition features: removed `display --space`, `space --switch`, `space --move`, `space --display`, same-display `space --swap`, `window --toggle sticky`, `window --sub-layer`, `window --raise`, `window --lower`, and the `sticky=` / `sub-layer=` rule properties.
+- Removed unused and redundant scripting-addition opcodes (`SA_OPCODE_SPACE_MOVE`, `SA_OPCODE_WINDOW_MOVE`, `SA_OPCODE_WINDOW_STICKY`, `SA_OPCODE_WINDOW_FOCUS`, `SA_OPCODE_WINDOW_ORDER`, `SA_OPCODE_WINDOW_LIST_TO_SPACE`, `SA_OPCODE_WINDOW_TO_SPACE`) along with `DPDesktopPictureManager`, `moveSpace`, and `setFrontWindow` byte-pattern scans from the `Dock.app` payload.
 
 ## [8.0.0] - 2026-12-06
 ### Removed

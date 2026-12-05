@@ -97,7 +97,6 @@ struct window
     uint8_t notification;
     uint8_t rule_flags;
     uint8_t flags;
-    int layer;
 };
 
 enum window_flag
@@ -105,7 +104,6 @@ enum window_flag
     WINDOW_FULLSCREEN = 0x02,
     WINDOW_MINIMISE   = 0x04,
     WINDOW_FLOAT      = 0x08,
-    WINDOW_STICKY     = 0x10,
     WINDOW_WINDOWED   = 0x20,
     WINDOW_MOVABLE    = 0x40,
     WINDOW_RESIZABLE  = 0x80

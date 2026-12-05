@@ -1227,9 +1227,7 @@ static EVENT_HANDLER(MOUSE_DRAGGED)
             if (new_point.y < bounds.origin.y) new_point.y = bounds.origin.y;
         }
 
-        if (!scripting_addition_move_window(g_mouse_state.window->id, new_point.x, new_point.y)) {
-            window_manager_move_window(g_mouse_state.window, new_point.x, new_point.y);
-        }
+        window_manager_move_window(g_mouse_state.window, new_point.x, new_point.y);
     } else if (g_mouse_state.current_action == MOUSE_MODE_RESIZE) {
         uint64_t event_time = read_os_timer();
         float dt = ((float) event_time - g_mouse_state.last_moved_time) * (1000.0f / (float)read_os_freq());

@@ -126,22 +126,12 @@ void window_manager_apply_rule_effects_to_window(struct space_manager *sm, struc
         }
     }
 
-    if (effects->sticky == RULE_PROP_ON) {
-        window_manager_make_window_sticky(sm, wm, window, true);
-    } else if (effects->sticky == RULE_PROP_OFF) {
-        window_manager_make_window_sticky(sm, wm, window, false);
-    }
-
     if (effects->mff == RULE_PROP_ON) {
         window_set_rule_flag(window, WINDOW_RULE_MFF);
         window_set_rule_flag(window, WINDOW_RULE_MFF_VALUE);
     } else if (effects->mff == RULE_PROP_OFF) {
         window_set_rule_flag(window, WINDOW_RULE_MFF);
         window_clear_rule_flag(window, WINDOW_RULE_MFF_VALUE);
-    }
-
-    if (rule_effects_check_flag(effects, RULE_LAYER)) {
-        window_manager_set_window_layer(window, effects->layer);
     }
 
     if (effects->fullscreen == RULE_PROP_ON) {
@@ -466,59 +456,7 @@ void window_manager_set_menubar_opacity(struct window_manager *wm, float opacity
 
 void window_manager_adjust_layer(struct window *window, int layer)
 {
-    if (window->layer != LAYER_AUTO) return;
-
     scripting_addition_set_layer(window->id, layer);
-}
-
-bool window_manager_set_window_layer(struct window *window, int layer)
-{
-    int parent_layer = layer;
-    int child_layer = layer;
-
-    if (layer == LAYER_AUTO) {
-        parent_layer = window_manager_find_managed_window(&g_window_manager, window) ? LAYER_BELOW : LAYER_NORMAL;
-        child_layer = LAYER_NORMAL;
-    }
-
-    window->layer = layer;
-    bool result = scripting_addition_set_layer(window->id, parent_layer);
-    if (!result) return false;
-
-    CFArrayRef window_list = SLSCopyAssociatedWindows(g_connection, window->id);
-    if (!window_list) return result;
-
-    int window_count = CFArrayGetCount(window_list);
-    CFTypeRef query = SLSWindowQueryWindows(g_connection, window_list, window_count);
-    CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
-
-    int relation_count = 0;
-    uint32_t parent_list[window_count];
-    uint32_t child_list[window_count];
-
-    while (SLSWindowIteratorAdvance(iterator)) {
-        parent_list[relation_count] = SLSWindowIteratorGetParentID(iterator);
-        child_list[relation_count] = SLSWindowIteratorGetWindowID(iterator);
-        ++relation_count;
-    }
-
-    int check_count = 1;
-    uint32_t check_list[window_count];
-    check_list[0] = window->id;
-
-    for (int i = 0; i < check_count; ++i) {
-        for (int j = 0; j < window_count; ++j) {
-            if (parent_list[j] != check_list[i]) continue;
-            scripting_addition_set_layer(child_list[j], child_layer);
-            check_list[check_count++] = child_list[j];
-        }
-    }
-
-    CFRelease(query);
-    CFRelease(iterator);
-    CFRelease(window_list);
-
-    return result;
 }
 
 int window_manager_find_rank_of_window_in_list(uint32_t wid, uint32_t *window_list, int window_count)
@@ -954,13 +892,9 @@ void window_manager_focus_window_with_raise(ProcessSerialNumber *window_psn, uin
 {
     TIME_FUNCTION;
 
-#if 1
     _SLPSSetFrontProcessWithOptions(window_psn, window_id, kCPSUserGenerated);
     window_manager_make_key_window(window_psn, window_id);
     AXUIElementPerformAction(window_ref, kAXRaiseAction);
-#else
-    scripting_addition_focus_window(window_id);
-#endif
 }
 
 #pragma clang diagnostic push
@@ -1421,7 +1355,7 @@ enum window_op_error window_manager_set_window_insertion(struct space_manager *s
     return WINDOW_OP_ERROR_SUCCESS;
 }
 
-enum window_op_error window_manager_stack_window(struct space_manager *sm, struct window_manager *wm, struct window *a, struct window *b)
+enum window_op_error window_manager_stack_window(struct window_manager *wm, struct window *a, struct window *b)
 {
     TIME_FUNCTION;
 
@@ -1437,7 +1371,6 @@ enum window_op_error window_manager_stack_window(struct space_manager *sm, struc
     } else if (window_check_flag(b, WINDOW_FLOAT)) {
         if (!window_manager_is_window_eligible(b)) return WINDOW_OP_ERROR_INVALID_SRC_NODE;
         window_clear_flag(b, WINDOW_FLOAT);
-        if (window_check_flag(b, WINDOW_STICKY)) window_manager_make_window_sticky(sm, wm, b, false);
     }
 
     struct window_node *a_node = view_find_window_node(a_view, a->id);
@@ -1446,7 +1379,6 @@ enum window_op_error window_manager_stack_window(struct space_manager *sm, struc
     view_stack_window_node(a_node, b);
     window_manager_add_managed_window(wm, b, a_view);
     window_manager_adjust_layer(b, LAYER_BELOW);
-    scripting_addition_order_window(b->id, 1, a_node->window_order[1]);
 
     struct area area = a_node->zoom ? a_node->zoom->area : a_node->area;
     window_manager_animate_window((struct window_capture) { b, area.x, area.y, area.w, area.h });
@@ -1825,40 +1757,9 @@ void window_manager_make_window_floating(struct space_manager *sm, struct window
     } else {
         window_clear_flag(window, WINDOW_FLOAT);
 
-        if (!window_check_flag(window, WINDOW_STICKY)) {
-            if ((window_manager_should_manage_window(window)) && (!window_manager_find_managed_window(wm, window))) {
-                struct view *view = space_manager_tile_window_on_space(sm, window, space_manager_active_space());
-                window_manager_add_managed_window(wm, window, view);
-            }
-        }
-    }
-}
-
-void window_manager_make_window_sticky(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_sticky)
-{
-    TIME_FUNCTION;
-
-    if (!window_manager_is_window_eligible(window)) return;
-
-    if (should_sticky) {
-        if (scripting_addition_set_sticky(window->id, true)) {
-            struct view *view = window_manager_find_managed_window(wm, window);
-            if (view) {
-                space_manager_untile_window(view, window);
-                window_manager_remove_managed_window(wm, window->id);
-            }
-            window_set_flag(window, WINDOW_STICKY);
-        }
-    } else {
-        if (scripting_addition_set_sticky(window->id, false)) {
-            window_clear_flag(window, WINDOW_STICKY);
-
-            if (!window_check_flag(window, WINDOW_FLOAT)) {
-                if ((window_manager_should_manage_window(window)) && (!window_manager_find_managed_window(wm, window))) {
-                    struct view *view = space_manager_tile_window_on_space(sm, window, space_manager_active_space());
-                    window_manager_add_managed_window(wm, window, view);
-                }
-            }
+        if ((window_manager_should_manage_window(window)) && (!window_manager_find_managed_window(wm, window))) {
+            struct view *view = space_manager_tile_window_on_space(sm, window, space_manager_active_space());
+            window_manager_add_managed_window(wm, window, view);
         }
     }
 }
