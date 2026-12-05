@@ -36,7 +36,6 @@ void *g_workspace_context;
 
 enum mission_control_mode g_mission_control_mode;
 uint64_t g_mission_control_sid;
-double g_cv_host_clock_frequency;
 int g_layer_normal_window_level;
 int g_layer_below_window_level;
 int g_layer_above_window_level;
@@ -47,7 +46,6 @@ char g_socket_file[MAXLEN];
 char g_config_file[4096];
 char g_lock_file[MAXLEN];
 
-mach_port_t g_bs_port;
 int g_connection;
 bool g_verbose;
 pid_t g_pid;
@@ -142,7 +140,6 @@ static inline bool configure_settings_and_acquire_lock(void)
     g_event_bytes = malloc(0x100);
     memset(g_event_bytes, 0, 0x100);
     g_connection = SLSMainConnectionID();
-    g_cv_host_clock_frequency   = CVGetHostClockFrequency();
     g_layer_normal_window_level = CGWindowLevelForKey(LAYER_NORMAL);
     g_layer_below_window_level  = CGWindowLevelForKey(LAYER_BELOW);
     g_layer_above_window_level  = CGWindowLevelForKey(LAYER_ABOVE);
@@ -154,13 +151,6 @@ static inline bool configure_settings_and_acquire_lock(void)
     CGSetLocalEventsSuppressionInterval(0.0f);
     CGEnableEventStateCombining(false);
     mouse_state_init(&g_mouse_state);
-    task_get_special_port(mach_task_self(), TASK_BOOTSTRAP_PORT, &g_bs_port);
-
-#if 0
-    hook_nsobject_autorelease();
-    hook_autoreleasepool_drain();
-    hook_autoreleasepool_release();
-#endif
 
     int handle = open(g_lock_file, O_CREAT | O_WRONLY | O_CLOEXEC, 0600);
     if (handle == -1) {
@@ -309,40 +299,16 @@ int main(int argc, char **argv)
         error("yabai: could not start mouse handler! abort..\n");
     }
 
-    if (workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura() ||
-        workspace_is_macos_sonoma() ||
-        workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe() ||
-        workspace_is_macos_goldengate()) {
-        mission_control_observe();
-
-        if (workspace_is_macos_ventura() ||
-            workspace_is_macos_sonoma() ||
-            workspace_is_macos_sequoia() ||
-            workspace_is_macos_tahoe() ||
-            workspace_is_macos_goldengate()) {
-            SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
-            SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
-        }
-    } else {
-        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1204, NULL);
-    }
-
-    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 808, NULL);
+    mission_control_observe();
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1202, NULL);
-
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
-        SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 804, NULL);
-    }
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 804, NULL);
 
     window_manager_init(&g_window_manager);
     space_manager_begin(&g_space_manager);
     window_manager_begin(&g_space_manager, &g_window_manager);
-
-    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
-        update_window_notifications();
-    }
+    update_window_notifications();
 
     if (!message_loop_begin(g_socket_file)) {
         error("yabai: could not start message loop! abort..\n");

@@ -26,33 +26,19 @@
 
 #include "common.h"
 
-#ifdef __x86_64__
-#include "x64_payload.m"
-#elif __arm64__
 #include "arm64_payload.m"
 #include <ptrauth.h>
-#endif
-
-#define HASHTABLE_IMPLEMENTATION
-#include "../misc/hashtable.h"
-#undef HASHTABLE_IMPLEMENTATION
 
 #define page_align(addr) (vm_address_t)((uintptr_t)(addr) & (~(vm_page_size - 1)))
 #define unpack(v) memcpy(&v, message, sizeof(v)); message += sizeof(v)
-#define lerp(a, t, b) (((1.0-t)*a) + (t*b))
 
 extern int SLSMainConnectionID(void);
 extern CGError SLSGetConnectionPSN(int cid, ProcessSerialNumber *psn);
-extern CGError SLSGetWindowAlpha(int cid, uint32_t wid, float *alpha);
-extern CGError SLSSetWindowAlpha(int cid, uint32_t wid, float alpha);
 extern OSStatus SLSMoveWindowWithGroup(int cid, uint32_t wid, CGPoint *point);
 extern CGError SLSReassociateWindowsSpacesByGeometry(int cid, CFArrayRef window_list);
 extern CGError SLSGetWindowOwner(int cid, uint32_t wid, int *window_cid);
 extern CGError SLSSetWindowTags(int cid, uint32_t wid, uint64_t *tags, size_t tag_size);
 extern CGError SLSClearWindowTags(int cid, uint32_t wid, uint64_t *tags, size_t tag_size);
-extern CGError SLSGetWindowBounds(int cid, uint32_t wid, CGRect *frame);
-extern CGError SLSGetWindowTransform(int cid, uint32_t wid, CGAffineTransform *t);
-extern CGError SLSSetWindowTransform(int cid, uint32_t wid, CGAffineTransform t);
 extern CGError SLSOrderWindow(int cid, uint32_t wid, int order, uint32_t rel_wid);
 extern void SLSManagedDisplaySetCurrentSpace(int cid, CFStringRef display_ref, uint64_t sid);
 extern uint64_t SLSManagedDisplayGetCurrentSpace(int cid, CFStringRef display_ref);
@@ -60,23 +46,7 @@ extern CFStringRef SLSCopyManagedDisplayForSpace(int cid, uint64_t sid);
 extern void SLSMoveWindowsToManagedSpace(int cid, CFArrayRef window_list, uint64_t sid);
 extern void SLSShowSpaces(int cid, CFArrayRef space_list);
 extern void SLSHideSpaces(int cid, CFArrayRef space_list);
-extern CFTypeRef SLSTransactionCreate(int cid);
-extern CGError SLSTransactionCommit(CFTypeRef transaction, int synchronous);
-extern CGError SLSTransactionOrderWindowGroup(CFTypeRef transaction, uint32_t wid, int order, uint32_t rel_wid);
-extern CGError SLSTransactionSetWindowSystemAlpha(CFTypeRef transaction, uint32_t wid, float alpha);
 extern CGError SLSSetWindowSubLevel(int cid, uint32_t wid, int level);
-
-struct window_fade_context
-{
-    pthread_t thread;
-    uint32_t wid;
-    volatile float alpha;
-    volatile float duration;
-    volatile bool skip;
-};
-
-pthread_mutex_t window_fade_lock;
-struct table window_fade_table;
 
 static id dock_spaces;
 static id dp_desktop_picture_manager;
@@ -85,49 +55,9 @@ static uint64_t remove_space_fp;
 static uint64_t move_space_fp;
 static uint64_t set_front_window_fp;
 static uint64_t animation_time_addr;
-static bool macOSSequoia;
 
 static pthread_t daemon_thread;
 static int daemon_sockfd;
-
-static void dump_class_info(Class c)
-{
-    const char *name = class_getName(c);
-    unsigned int count = 0;
-
-    Ivar *ivar_list = class_copyIvarList(c, &count);
-    for (int i = 0; i < count; i++) {
-        Ivar ivar = ivar_list[i];
-        const char *ivar_name = ivar_getName(ivar);
-        NSLog(@"%s ivar: %s", name, ivar_name);
-    }
-    if (ivar_list) free(ivar_list);
-
-    objc_property_t *property_list = class_copyPropertyList(c, &count);
-    for (int i = 0; i < count; i++) {
-        objc_property_t property = property_list[i];
-        const char *prop_name = property_getName(property);
-        NSLog(@"%s property: %s", name, prop_name);
-    }
-    if (property_list) free(property_list);
-
-    Method *method_list = class_copyMethodList(c, &count);
-    for (int i = 0; i < count; i++) {
-        Method method = method_list[i];
-        const char *method_name = sel_getName(method_getName(method));
-        NSLog(@"%s method: %s", name, method_name);
-    }
-    if (method_list) free(method_list);
-}
-
-static Class dump_class_info_by_name(const char *name)
-{
-    Class c = objc_getClass(name);
-    if (c != nil) {
-        dump_class_info(c);
-    }
-    return c;
-}
 
 static uint64_t static_base_address(void)
 {
@@ -195,7 +125,6 @@ loop:
     return addr;
 }
 
-#if __arm64__
 uint64_t decode_adrp_add(uint64_t addr, uint64_t offset)
 {
     uint32_t adrp_instr = *(uint32_t *) addr;
@@ -215,51 +144,18 @@ uint64_t decode_adrp_add(uint64_t addr, uint64_t offset)
 
     return (offset & 0xfffffffffffff000) + value_64 + imm12;
 }
-#endif
 
 static bool verify_os_version(NSOperatingSystemVersion os_version)
 {
     NSLog(@"[yabai-sa] checking for macOS %ld.%ld.%ld compatibility!", os_version.majorVersion, os_version.minorVersion, os_version.patchVersion);
 
-#ifdef __x86_64__
-    if (os_version.majorVersion == 11) {
-        return true; // Big Sur 11.0
-    } else if (os_version.majorVersion == 12) {
-        return true; // Monterey 12.0
-    } else if (os_version.majorVersion == 13) {
-        return true; // Ventura 13.0
-    } else if (os_version.majorVersion == 14) {
-        return true; // Sonoma 14.0
-    } else if (os_version.majorVersion == 15) {
-        macOSSequoia = true;
+    if (os_version.majorVersion == 15) {
         return true; // Sequoia 15.0
     } else if (os_version.majorVersion == 26) {
-
-        NSLog(@"[yabai-sa] Detected Tahoe Preview... flagging 'macOSSequoia=true.'");
-        macOSSequoia = true;
-        return true; // Tahoe preview
+        return true; // Tahoe 26.0
     }
 
-    NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Big Sur 11.0.0+, Monterey 12.0.0+, Ventura 13.0.0+, Sonoma 14.0.0+, and Sequoia 15.0");
-#elif __arm64__
-    if (os_version.majorVersion == 12) {
-        return true; // Monterey 12.0
-    } else if (os_version.majorVersion == 13) {
-        return true; // Ventura 13.0
-    } else if (os_version.majorVersion == 14) {
-        return true; // Sonoma 14.0
-    } else if (os_version.majorVersion == 15) {
-        macOSSequoia = true;
-        return true; // Sequoia 15.0
-    } else if (os_version.majorVersion == 26) {
-
-        NSLog(@"[yabai-sa] Detected Tahoe Preview... flagging 'macOSSequoia=true.'");
-        macOSSequoia = true;
-        return true; // Tahoe preview
-    }
-
-    NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Monterey 12.0.0+, and Ventura 13.0.0+, Sonoma 14.0.0+, and Sequoia 15.0");
-#endif
+    NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Sequoia 15.0+ and Tahoe 26.0+");
 
     return false;
 }
@@ -276,15 +172,9 @@ static void init_instances()
         dock_spaces = nil;
         NSLog(@"[yabai-sa] could not locate pointer to dock.spaces! spaces functionality will not work!");
     } else {
-#ifdef __x86_64__
-        uint32_t dock_spaces_offset = *(int32_t *)dock_spaces_addr;
-        NSLog(@"[yabai-sa] (0x%llx) dock.spaces found at address 0x%llX (0x%llx)", baseaddr, dock_spaces_addr, dock_spaces_addr - baseaddr);
-        dock_spaces = [(*(id *)(dock_spaces_addr + dock_spaces_offset + 0x4)) retain];
-#elif __arm64__
         uint64_t dock_spaces_offset = decode_adrp_add(dock_spaces_addr, dock_spaces_addr - baseaddr);
         NSLog(@"[yabai-sa] (0x%llx) dock.spaces found at address 0x%llX (0x%llx)", baseaddr, dock_spaces_offset, dock_spaces_offset - baseaddr);
         dock_spaces = [(*(id *)(baseaddr + dock_spaces_offset)) retain];
-#endif
     }
 
     uint64_t dppm_addr = hex_find_seq(baseaddr + get_dppm_offset(os_version), get_dppm_pattern(os_version));
@@ -292,15 +182,9 @@ static void init_instances()
         dp_desktop_picture_manager = nil;
         NSLog(@"[yabai-sa] could not locate pointer to dppm! moving spaces will not work!");
     } else {
-#ifdef __x86_64__
-        uint32_t dppm_offset = *(int32_t *)dppm_addr;
-        NSLog(@"[yabai-sa] (0x%llx) dppm found at address 0x%llX (0x%llx)", baseaddr, dppm_addr, dppm_addr - baseaddr);
-        dp_desktop_picture_manager = [(*(id *)(dppm_addr + dppm_offset + 0x4)) retain];
-#elif __arm64__
         uint64_t dppm_offset = decode_adrp_add(dppm_addr, dppm_addr - baseaddr);
         NSLog(@"[yabai-sa] (0x%llx) dppm found at address 0x%llX (0x%llx)", baseaddr, dppm_offset, dppm_offset - baseaddr);
         dp_desktop_picture_manager = [(*(id *)(baseaddr + dppm_offset)) retain];
-#endif
 
         //
         // @hack
@@ -312,15 +196,9 @@ static void init_instances()
         // the subtract to arrive at the correct location in cases where the usual location is null.
         //
 
-#ifdef __x86_64__
-        if (dp_desktop_picture_manager == nil) {
-            dp_desktop_picture_manager = [(*(id *)(dppm_addr + dppm_offset + 0x4 - 0x8)) retain];
-        }
-#elif __arm64__
         if (dp_desktop_picture_manager == nil) {
             dp_desktop_picture_manager = [(*(id *)(baseaddr + dppm_offset - 0x8)) retain];
         }
-#endif
     }
 
     uint64_t add_space_addr = hex_find_seq(baseaddr + get_add_space_offset(os_version), get_add_space_pattern(os_version));
@@ -329,11 +207,7 @@ static void init_instances()
         add_space_fp = 0;
     } else {
         NSLog(@"[yabai-sa] (0x%llx) addSpace found at address 0x%llX (0x%llx)", baseaddr, add_space_addr, add_space_addr - baseaddr);
-#ifdef __x86_64__
-        add_space_fp = add_space_addr;
-#elif __arm64__
         add_space_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) add_space_addr, ptrauth_key_asia, 0);
-#endif
     }
 
     uint64_t remove_space_addr = hex_find_seq(baseaddr + get_remove_space_offset(os_version), get_remove_space_pattern(os_version));
@@ -342,11 +216,7 @@ static void init_instances()
         remove_space_fp = 0;
     } else {
         NSLog(@"[yabai-sa] (0x%llx) removeSpace found at address 0x%llX (0x%llx)", baseaddr, remove_space_addr, remove_space_addr - baseaddr);
-#ifdef __x86_64__
-        remove_space_fp = remove_space_addr;
-#elif __arm64__
         remove_space_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) remove_space_addr, ptrauth_key_asia, 0);
-#endif
     }
 
     uint64_t move_space_addr = hex_find_seq(baseaddr + get_move_space_offset(os_version), get_move_space_pattern(os_version));
@@ -355,11 +225,7 @@ static void init_instances()
         move_space_fp = 0;
     } else {
         NSLog(@"[yabai-sa] (0x%llx) moveSpace found at address 0x%llX (0x%llx)", baseaddr, move_space_addr, move_space_addr - baseaddr);
-#ifdef __x86_64__
-        move_space_fp = move_space_addr;
-#elif __arm64__
         move_space_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) move_space_addr, ptrauth_key_asia, 0);
-#endif
     }
 
     uint64_t set_front_window_addr = hex_find_seq(baseaddr + get_set_front_window_offset(os_version), get_set_front_window_pattern(os_version));
@@ -368,11 +234,7 @@ static void init_instances()
         set_front_window_fp = 0;
     } else {
         NSLog(@"[yabai-sa] (0x%llx) setFrontWindow found at address 0x%llX (0x%llx)", baseaddr, set_front_window_addr, set_front_window_addr - baseaddr);
-#ifdef __x86_64__
-        set_front_window_fp = set_front_window_addr;
-#elif __arm64__
         set_front_window_fp = (uint64_t) ptrauth_sign_unauthenticated((void *) set_front_window_addr, ptrauth_key_asia, 0);
-#endif
     }
 
     animation_time_addr = hex_find_seq(baseaddr + get_fix_animation_offset(os_version), get_fix_animation_pattern(os_version));
@@ -381,11 +243,7 @@ static void init_instances()
     } else {
         NSLog(@"[yabai-sa] (0x%llx) animation_time_addr found at address 0x%llX (0x%llx)", baseaddr, animation_time_addr, animation_time_addr - baseaddr);
         if (vm_protect(mach_task_self(), page_align(animation_time_addr), vm_page_size, 0, VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY) == KERN_SUCCESS) {
-#ifdef __x86_64__
-            *(uint64_t *) animation_time_addr = 0x660fefc0660fefc0;
-#elif __arm64__
             *(uint32_t *) animation_time_addr = 0x2f00e400;
-#endif
             vm_protect(mach_task_self(), page_align(animation_time_addr), vm_page_size, 0, VM_PROT_READ | VM_PROT_EXECUTE);
         } else {
             NSLog(@"[yabai-sa] animation_time_addr vm_protect failed; unable to patch instruction!");
@@ -548,9 +406,7 @@ static void do_space_create(char *message)
 
     CFStringRef __block display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
     dispatch_sync(dispatch_get_main_queue(), ^{
-        id new_space = macOSSequoia
-                     ? [[objc_getClass("ManagedSpace") alloc] init]
-                     : [[objc_getClass("Dock.ManagedSpace") alloc] init];
+        id new_space = [[objc_getClass("ManagedSpace") alloc] init];
         id display_space = display_space_for_display_uuid(display_uuid);
         asm__call_add_space(new_space, display_space, add_space_fp);
         CFRelease(display_uuid);
@@ -566,9 +422,7 @@ static void do_space_focus(char *message)
 
     if (dest_space_id) {
         CFStringRef dest_display = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
-        id source_space = macOSSequoia
-                        ? ((id (*)(id, SEL, CFStringRef)) objc_msgSend)(dock_spaces, @selector(currentSpaceForDisplayUUID:), dest_display)
-                        : ((id (*)(id, SEL, CFStringRef)) objc_msgSend)(dock_spaces, @selector(currentSpaceforDisplayUUID:), dest_display);
+        id source_space = ((id (*)(id, SEL, CFStringRef)) objc_msgSend)(dock_spaces, @selector(currentSpaceForDisplayUUID:), dest_display);
         uint64_t source_space_id = get_space_id(source_space);
 
         if (source_space_id != dest_space_id) {
@@ -592,43 +446,6 @@ static void do_space_focus(char *message)
     }
 }
 
-static void do_window_scale(char *message)
-{
-    uint32_t wid;
-    unpack(wid);
-    if (!wid) return;
-
-    CGRect frame = {};
-    SLSGetWindowBounds(SLSMainConnectionID(), wid, &frame);
-    CGAffineTransform original_transform = CGAffineTransformMakeTranslation(-frame.origin.x, -frame.origin.y);
-
-    CGAffineTransform current_transform;
-    SLSGetWindowTransform(SLSMainConnectionID(), wid, &current_transform);
-
-    if (CGAffineTransformEqualToTransform(current_transform, original_transform)) {
-        float dx, dy, dw, dh;
-        unpack(dx);
-        unpack(dy);
-        unpack(dw);
-        unpack(dh);
-
-        int target_width  = dw / 4;
-        int target_height = target_width / (frame.size.width/frame.size.height);
-
-        float x_scale = frame.size.width/target_width;
-        float y_scale = frame.size.height/target_height;
-
-        CGFloat transformed_x = -(dx+dw) + (frame.size.width * (1/x_scale));
-        CGFloat transformed_y = -dy;
-
-        CGAffineTransform scale = CGAffineTransformConcat(CGAffineTransformIdentity, CGAffineTransformMakeScale(x_scale, y_scale));
-        CGAffineTransform transform = CGAffineTransformTranslate(scale, transformed_x, transformed_y);
-        SLSSetWindowTransform(SLSMainConnectionID(), wid, transform);
-    } else {
-        SLSSetWindowTransform(SLSMainConnectionID(), wid, original_transform);
-    }
-}
-
 static void do_window_move(char *message)
 {
     uint32_t wid;
@@ -645,105 +462,6 @@ static void do_window_move(char *message)
     NSArray *window_list = @[ @(wid) ];
     SLSReassociateWindowsSpacesByGeometry(SLSMainConnectionID(), (__bridge CFArrayRef) window_list);
     [window_list release];
-}
-
-static void do_window_opacity(char *message)
-{
-    uint32_t wid;
-    unpack(wid);
-    if (!wid) return;
-
-    float alpha;
-    unpack(alpha);
-
-    pthread_mutex_lock(&window_fade_lock);
-    struct window_fade_context *context = table_find(&window_fade_table, &wid);
-
-    if (context) {
-        context->alpha = alpha;
-        context->duration = 0.0f;
-        __asm__ __volatile__ ("" ::: "memory");
-
-        context->skip = true;
-        pthread_mutex_unlock(&window_fade_lock);
-    } else {
-        SLSSetWindowAlpha(SLSMainConnectionID(), wid, alpha);
-        pthread_mutex_unlock(&window_fade_lock);
-    }
-}
-
-static void *window_fade_thread_proc(void *data)
-{
-entry:;
-    struct window_fade_context *context = (struct window_fade_context *) data;
-    context->skip  = false;
-
-    float start_alpha;
-    float end_alpha = context->alpha;
-    SLSGetWindowAlpha(SLSMainConnectionID(), context->wid, &start_alpha);
-
-    int frame_duration = 8;
-    int total_duration = (int)(context->duration * 1000.0f);
-    int frame_count = (int)(((float) total_duration / (float) frame_duration) + 1.0f);
-
-    for (int frame_index = 1; frame_index <= frame_count; ++frame_index) {
-        if (context->skip) goto entry;
-
-        float t = (float) frame_index / (float) frame_count;
-        if (t < 0.0f) t = 0.0f;
-        if (t > 1.0f) t = 1.0f;
-
-        float alpha = lerp(start_alpha, t, end_alpha);
-        SLSSetWindowAlpha(SLSMainConnectionID(), context->wid, alpha);
-
-        usleep(frame_duration*1000);
-    }
-
-    pthread_mutex_lock(&window_fade_lock);
-    if (!context->skip) {
-        table_remove(&window_fade_table, &context->wid);
-        pthread_mutex_unlock(&window_fade_lock);
-        free(context);
-        return NULL;
-    }
-    pthread_mutex_unlock(&window_fade_lock);
-
-    goto entry;
-}
-
-static void do_window_opacity_fade(char *message)
-{
-    uint32_t wid;
-    unpack(wid);
-    if (!wid) return;
-
-    float alpha, duration;
-    unpack(alpha);
-    unpack(duration);
-
-    pthread_mutex_lock(&window_fade_lock);
-    struct window_fade_context *context = table_find(&window_fade_table, &wid);
-
-    if (context) {
-        context->alpha = alpha;
-        context->duration = duration;
-        __asm__ __volatile__ ("" ::: "memory");
-
-        context->skip = true;
-        pthread_mutex_unlock(&window_fade_lock);
-    } else {
-        context = malloc(sizeof(struct window_fade_context));
-        context->wid = wid;
-        context->alpha = alpha;
-        context->duration = duration;
-        context->skip = false;
-        __asm__ __volatile__ ("" ::: "memory");
-
-        table_add(&window_fade_table, &wid, context);
-        pthread_mutex_unlock(&window_fade_lock);
-        pthread_create(&context->thread, NULL, &window_fade_thread_proc, context);
-        pthread_detach(context->thread);
-    }
 }
 
 static void do_window_layer(char *message)
@@ -792,67 +510,6 @@ static void do_window_focus(char *message)
     ((focus_window_call) set_front_window_fp)(window_psn, wid);
 }
 
-static void do_window_shadow(char *message)
-{
-    uint32_t wid;
-    unpack(wid);
-    if (!wid) return;
-
-    bool value;
-    unpack(value);
-
-    uint64_t tags = (1 << 3);
-    if (value == 1) {
-        SLSClearWindowTags(SLSMainConnectionID(), wid, &tags, 64);
-    } else {
-        SLSSetWindowTags(SLSMainConnectionID(), wid, &tags, 64);
-    }
-}
-
-static void do_window_swap_proxy_in(char *message)
-{
-    int count = 0;
-    unpack(count);
-    if (!count) return;
-
-    CFTypeRef transaction = SLSTransactionCreate(SLSMainConnectionID());
-    for (int i = 0; i < count; ++i) {
-        uint32_t wid;
-        unpack(wid);
-        if (!wid) continue;
-
-        uint32_t proxy_wid;
-        unpack(proxy_wid);
-
-        SLSTransactionOrderWindowGroup(transaction, proxy_wid, 1, wid);
-        SLSTransactionSetWindowSystemAlpha(transaction, wid, 0);
-    }
-    SLSTransactionCommit(transaction, 0);
-    CFRelease(transaction);
-}
-
-static void do_window_swap_proxy_out(char *message)
-{
-    int count = 0;
-    unpack(count);
-    if (!count) return;
-
-    CFTypeRef transaction = SLSTransactionCreate(SLSMainConnectionID());
-    for (int i = 0; i < count; ++i) {
-        uint32_t wid;
-        unpack(wid);
-        if (!wid) continue;
-
-        uint32_t proxy_wid;
-        unpack(proxy_wid);
-
-        SLSTransactionSetWindowSystemAlpha(transaction, wid, 1.0f);
-        SLSTransactionOrderWindowGroup(transaction, proxy_wid, 0, wid);
-    }
-    SLSTransactionCommit(transaction, 0);
-    CFRelease(transaction);
-}
-
 static void do_window_order(char *message)
 {
     uint32_t a_wid;
@@ -866,24 +523,6 @@ static void do_window_order(char *message)
     unpack(b_wid);
 
     SLSOrderWindow(SLSMainConnectionID(), a_wid, order, b_wid);
-}
-
-static void do_window_order_in(char *message)
-{
-    int count = 0;
-    unpack(count);
-    if (!count) return;
-
-    CFTypeRef transaction = SLSTransactionCreate(SLSMainConnectionID());
-    for (int i = 0; i < count; ++i) {
-        uint32_t wid;
-        unpack(wid);
-        if (!wid) continue;
-
-        SLSTransactionOrderWindowGroup(transaction, wid, 1, 0);
-    }
-    SLSTransactionCommit(transaction, 0);
-    CFRelease(transaction);
 }
 
 static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int count, CFNumberType type)
@@ -976,38 +615,17 @@ static void handle_message(int sockfd, char *message)
     case SA_OPCODE_WINDOW_MOVE: {
         do_window_move(message);
     } break;
-    case SA_OPCODE_WINDOW_OPACITY: {
-        do_window_opacity(message);
-    } break;
-    case SA_OPCODE_WINDOW_OPACITY_FADE: {
-        do_window_opacity_fade(message);
-    } break;
     case SA_OPCODE_WINDOW_LAYER: {
         do_window_layer(message);
     } break;
     case SA_OPCODE_WINDOW_STICKY: {
         do_window_sticky(message);
     } break;
-    case SA_OPCODE_WINDOW_SHADOW: {
-        do_window_shadow(message);
-    } break;
     case SA_OPCODE_WINDOW_FOCUS: {
         do_window_focus(message);
     } break;
-    case SA_OPCODE_WINDOW_SCALE: {
-        do_window_scale(message);
-    } break;
-    case SA_OPCODE_WINDOW_SWAP_PROXY_IN: {
-        do_window_swap_proxy_in(message);
-    } break;
-    case SA_OPCODE_WINDOW_SWAP_PROXY_OUT: {
-        do_window_swap_proxy_out(message);
-    } break;
     case SA_OPCODE_WINDOW_ORDER: {
         do_window_order(message);
-    } break;
-    case SA_OPCODE_WINDOW_ORDER_IN: {
-        do_window_order_in(message);
     } break;
     case SA_OPCODE_WINDOW_LIST_TO_SPACE: {
         do_window_list_move_to_space(message);
@@ -1058,16 +676,6 @@ static void *handle_connection(void *unused)
     return NULL;
 }
 
-static TABLE_HASH_FUNC(hash_wid)
-{
-    return *(uint32_t *) key;
-}
-
-static TABLE_COMPARE_FUNC(compare_wid)
-{
-    return *(uint32_t *) key_a == *(uint32_t *) key_b;
-}
-
 static bool start_daemon(char *socket_path)
 {
     struct sockaddr_un socket_address;
@@ -1092,8 +700,6 @@ static bool start_daemon(char *socket_path)
     }
 
     init_instances();
-    pthread_mutex_init(&window_fade_lock, NULL);
-    table_init(&window_fade_table, 150, hash_wid, compare_wid);
     pthread_create(&daemon_thread, NULL, &handle_connection, NULL);
 
     return true;

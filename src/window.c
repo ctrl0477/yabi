@@ -190,13 +190,6 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
         did_output = true;
     }
 
-    if (flags & WINDOW_PROPERTY_SCRATCHPAD) {
-        if (did_output) fprintf(rsp, ",\n");
-
-        fprintf(rsp, "\t\"scratchpad\":\"%s\"", "");
-        did_output = true;
-    }
-
     if (flags & WINDOW_PROPERTY_FRAME) {
         if (did_output) fprintf(rsp, ",\n");
 
@@ -275,14 +268,6 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
         did_output = true;
     }
 
-    if (flags & WINDOW_PROPERTY_OPACITY) {
-        if (did_output) fprintf(rsp, ",\n");
-
-        float opacity = window_opacity(wid);
-        fprintf(rsp, "\t\"opacity\":%.4f", opacity);
-        did_output = true;
-    }
-
     if (flags & WINDOW_PROPERTY_SPLIT_TYPE) {
         if (did_output) fprintf(rsp, ",\n");
 
@@ -322,13 +307,6 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
         if (did_output) fprintf(rsp, ",\n");
 
         fprintf(rsp, "\t\"has-focus\":%s", json_bool(false));
-        did_output = true;
-    }
-
-    if (flags & WINDOW_PROPERTY_HAS_SHADOW) {
-        if (did_output) fprintf(rsp, ",\n");
-
-        fprintf(rsp, "\t\"has-shadow\":%s", json_bool(window_shadow(wid)));
         did_output = true;
     }
 
@@ -490,13 +468,6 @@ void window_serialise(FILE *rsp, struct window *window, uint64_t flags)
         did_output = true;
     }
 
-    if (flags & WINDOW_PROPERTY_SCRATCHPAD) {
-        if (did_output) fprintf(rsp, ",\n");
-
-        fprintf(rsp, "\t\"scratchpad\":\"%s\"", window->scratchpad ? window->scratchpad : "");
-        did_output = true;
-    }
-
     if (flags & WINDOW_PROPERTY_FRAME) {
         if (did_output) fprintf(rsp, ",\n");
 
@@ -573,14 +544,6 @@ void window_serialise(FILE *rsp, struct window *window, uint64_t flags)
         did_output = true;
     }
 
-    if (flags & WINDOW_PROPERTY_OPACITY) {
-        if (did_output) fprintf(rsp, ",\n");
-
-        float opacity = window_opacity(window->id);
-        fprintf(rsp, "\t\"opacity\":%.4f", opacity);
-        did_output = true;
-    }
-
     if (flags & WINDOW_PROPERTY_SPLIT_TYPE) {
         if (did_output) fprintf(rsp, ",\n");
 
@@ -621,13 +584,6 @@ void window_serialise(FILE *rsp, struct window *window, uint64_t flags)
         if (did_output) fprintf(rsp, ",\n");
 
         fprintf(rsp, "\t\"has-focus\":%s", json_bool(window->id == g_window_manager.focused_window_id));
-        did_output = true;
-    }
-
-    if (flags & WINDOW_PROPERTY_HAS_SHADOW) {
-        if (did_output) fprintf(rsp, ",\n");
-
-        fprintf(rsp, "\t\"has-shadow\":%s", json_bool(window_shadow(window->id)));
         did_output = true;
     }
 
@@ -856,19 +812,6 @@ err:
     return result;
 }
 
-bool window_shadow(uint32_t wid)
-{
-    uint64_t tags = window_tags(wid);
-    return !(tags & 0x8);
-}
-
-float window_opacity(uint32_t wid)
-{
-    float alpha = 0.0f;
-    SLSGetWindowAlpha(g_connection, wid, &alpha);
-    return alpha;
-}
-
 uint32_t window_parent(uint32_t wid)
 {
     uint32_t parent_wid = 0;
@@ -900,29 +843,25 @@ int window_level(uint32_t wid)
 {
     int level = 0;
 
-    if (workspace_is_macos_ventura() || workspace_is_macos_sonoma() || workspace_is_macos_sequoia() || workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) {
-        CFArrayRef window_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
+    CFArrayRef window_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
 
-        CFTypeRef query = SLSWindowQueryWindows(g_connection, window_ref, 1);
-        if (!query) goto err2;
+    CFTypeRef query = SLSWindowQueryWindows(g_connection, window_ref, 1);
+    if (!query) goto err2;
 
-        CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
-        if (!iterator) goto err1;
+    CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
+    if (!iterator) goto err1;
 
-        if (SLSWindowIteratorGetCount(iterator) == 1) {
-            if (SLSWindowIteratorAdvance(iterator)) {
-                level = SLSWindowIteratorGetLevel(iterator);
-            }
+    if (SLSWindowIteratorGetCount(iterator) == 1) {
+        if (SLSWindowIteratorAdvance(iterator)) {
+            level = SLSWindowIteratorGetLevel(iterator);
         }
-
-        CFRelease(iterator);
-    err1:
-        CFRelease(query);
-    err2:
-        CFRelease(window_ref);
-    } else {
-        SLSGetWindowLevel(g_connection, wid, &level);
     }
+
+    CFRelease(iterator);
+err1:
+    CFRelease(query);
+err2:
+    CFRelease(window_ref);
 
     return level;
 }
@@ -1104,10 +1043,6 @@ struct window *window_create(struct application *application, AXUIElementRef win
     window->subrole = window_ax_subrole(window);
     window->title = window_title(window);
     window->is_root = !window_parent(window->id) || window_is_root(window);
-
-    if (window_shadow(window->id)) {
-        window_set_flag(window, WINDOW_SHADOW);
-    }
 
     if (window_is_minimised(window)) {
         window_set_flag(window, WINDOW_MINIMISE);

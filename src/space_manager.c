@@ -244,18 +244,6 @@ bool space_manager_toggle_gap_for_space(struct space_manager *sm, uint64_t sid)
     return true;
 }
 
-void space_manager_toggle_mission_control(uint64_t sid)
-{
-    space_manager_focus_space(sid);
-    CoreDockSendNotification(CFSTR("com.apple.expose.awake"), 0);
-}
-
-void space_manager_toggle_show_desktop(uint64_t sid)
-{
-    space_manager_focus_space(sid);
-    CoreDockSendNotification(CFSTR("com.apple.showdesktop.awake"), 0);
-}
-
 void space_manager_set_layout_for_all_spaces(struct space_manager *sm, enum view_type layout)
 {
     sm->layout = layout;
@@ -681,10 +669,6 @@ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list
         SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
         [operation release];
         CFRelease(window_list_ref);
-    } else if (!workspace_use_macos_space_workaround()) {
-        CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
-        SLSMoveWindowsToManagedSpace(g_connection, window_list_ref, sid);
-        CFRelease(window_list_ref);
     } else if (!scripting_addition_move_window_list_to_space(sid, window_list, window_count)) {
         SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
         SLSSetWindowListWorkspace(g_connection, window_list, window_count, 0x79616265);
@@ -701,10 +685,6 @@ void space_manager_move_window_to_space(uint64_t sid, struct window *window)
         id operation = ((id (*)(id, SEL, id, uint64_t))objc_msgSend)([cls alloc], sel, (__bridge id)window_list_ref, sid);
         SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
         [operation release];
-        CFRelease(window_list_ref);
-    } else if (!workspace_use_macos_space_workaround()) {
-        CFArrayRef window_list_ref = cfarray_of_cfnumbers(&window->id, sizeof(uint32_t), 1, kCFNumberSInt32Type);
-        SLSMoveWindowsToManagedSpace(g_connection, window_list_ref, sid);
         CFRelease(window_list_ref);
     } else if (!scripting_addition_move_window_to_space(sid, window->id)) {
         SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
@@ -756,10 +736,6 @@ static enum space_op_error space_manager_swap_space_with_space_on_display(uint32
     if (display_manager_display_is_animating(a_did)) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
     if (display_manager_display_is_animating(b_did)) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
 
-    float window_animation_duration = g_window_manager.window_animation_duration;
-    g_window_manager.window_animation_duration = 0.0f;
-    __asm__ __volatile__ ("" ::: "memory");
-
     int a_window_list_count = 0;
     uint32_t *a_window_list = space_window_list(a_sid, &a_window_list_count, true);
 
@@ -802,8 +778,6 @@ static enum space_op_error space_manager_swap_space_with_space_on_display(uint32
     view_flush(a_view);
     view_flush(b_view);
 
-    __asm__ __volatile__ ("" ::: "memory");
-    g_window_manager.window_animation_duration = window_animation_duration;
     return SPACE_OP_ERROR_SUCCESS;
 }
 

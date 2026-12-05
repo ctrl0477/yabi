@@ -106,14 +106,6 @@ WINDOW_SEL  := prev | next | first | last | recent | mouse | largest | smallest 
 DISPLAY_SEL := prev | next | first | last | recent | mouse | DIR_SEL | <arrangement index (1-based)> | LABEL
 
 SPACE_SEL   := prev | next | first | last | recent | mouse | <mission-control index (1-based)> | LABEL
-
-EASING      := ease_in_sine  | ease_out_sine  | ease_in_out_sine  |
-               ease_in_quad  | ease_out_quad  | ease_in_out_quad  |
-               ease_in_cubic | ease_out_cubic | ease_in_out_cubic |
-               ease_in_quart | ease_out_quart | ease_in_out_quart |
-               ease_in_quint | ease_out_quint | ease_in_out_quint |
-               ease_in_expo  | ease_out_expo  | ease_in_out_expo  |
-               ease_in_circ  | ease_out_circ  | ease_in_out_circ
 ----
 
 Domains
@@ -179,40 +171,6 @@ Global Settings
     Bypass macOS space animation when an application or window on an inactive space is focused. +
     You should only enable this if you do NOT use the scripting addition. +
     The scripting addition implements the same functionality in a more robust way.
-
-*window_shadow* ['<BOOL_SEL>|float']::
-    Draw shadow for windows. +
-    System Integrity Protection must be partially disabled.
-
-*window_opacity* ['<BOOL_SEL>']::
-    Enable opacity for windows. +
-    System Integrity Protection must be partially disabled.
-
-*window_opacity_duration* ['<FLOAT_SEL>']::
-    Duration of transition between active / normal opacity. +
-    System Integrity Protection must be partially disabled.
-
-*active_window_opacity* ['<FLOAT_SEL>']::
-    Opacity of the focused window. +
-    System Integrity Protection must be partially disabled.
-
-*normal_window_opacity* ['<FLOAT_SEL>']::
-    Opacity of an unfocused window. +
-    System Integrity Protection must be partially disabled.
-
-*window_animation_duration* ['<FLOAT_SEL>']::
-    Duration of window frame animation. +
-    If 0.0, the change in dimension is not animated. +
-    Requires Screen Recording permissions. +
-    System Integrity Protection must be partially disabled.
-
-*window_animation_easing* ['<EASING>']::
-    Easing function to use for window animations. +
-    See https://easings.net for details.
-
-*insert_feedback_color* ['0xAARRGGBB']::
-    Colour of the *window --insert* message and mouse_drag selection. +
-    The purpose is to provide a visual preview of the new window frame.
 
 *split_ratio* ['<FLOAT_SEL>']::
     Specify the size distribution when a window is split.
@@ -348,7 +306,7 @@ COMMAND
 *--gap* 'abs|rel:<gap>'::
     Size of the gap that separates windows on the selected space.
 
-*--toggle* 'padding|gap|mission-control|show-desktop'::
+*--toggle* 'padding|gap'::
     Toggle space setting on or off for the selected space.
 
 *--layout* 'bsp|stack|float'::
@@ -423,20 +381,14 @@ COMMAND
     If type is 'rel' the split ratio of the selected window is changed by 'dr', otherwise 'dr' will become the new split ratio. +
     A positive/negative delta will increase/decrease the size of the left-child.
 
-*--toggle* 'float|sticky|pip|shadow|split|zoom-parent|zoom-fullscreen|windowed-fullscreen|native-fullscreen|expose|<LABEL>'::
+*--toggle* 'float|sticky|split|zoom-parent|zoom-fullscreen|windowed-fullscreen|native-fullscreen'::
     Toggle the given property of the selected window. +
-    The following properties require System Integrity Protection to be partially disabled: sticky, pip, shadow, LABEL (scratchpad identifier) .
+    The following properties require System Integrity Protection to be partially disabled: sticky.
 
 *--sub-layer* '<LAYER>'::
     Set the stacking sub-layer of the selected window. +
     The window will no longer be eligible for automatic change in sub-layer when managed/unmanaged. +
     Specify the value 'auto' to reset back to normal and make it become automatically managed. +
-    System Integrity Protection must be partially disabled.
-
-*--opacity* '<FLOAT_SEL>'::
-    Set the opacity of the selected window. +
-    The window will no longer be eligible for automatic change in opacity upon focus change. +
-    Specify the value '0.0' to reset back to full opacity and make it become automatically managed. +
     System Integrity Protection must be partially disabled.
 
 *--raise* ['<WINDOW_SEL>']::
@@ -445,17 +397,6 @@ COMMAND
 
 *--lower* ['<WINDOW_SEL>']::
     Orders the selected window below the given window, or to the back within its layer. +
-    System Integrity Protection must be partially disabled.
-
-*--scratchpad* ['<LABEL>|recover']::
-    Unique identifier used to identify a window scratchpad. +
-    An identifier may only be assigned to a single window at any given time. +
-    A scratchpad window will automatically be treated as a (manage=off) floating window. +
-    If the scratchpad is already taken by another window, this assignment will fail. +
-    If the scratchpad is re-assigned, the previous identifier will become available. +
-    If no value is given, the window will cease to be a scratchpad window. +
-    The special value 'recover' can be used to forcefully bring all scratchpad windows to the front. +
-    This can be useful if windows become inaccessible due to a restart or crash. +
     System Integrity Protection must be partially disabled.
 
 Query
@@ -545,7 +486,6 @@ WINDOW
     "pid": number,
     "app": string,
     "title": string,
-    "scratchpad": string,
     "frame": object {
         "x": number,
         "y": number,
@@ -561,14 +501,12 @@ WINDOW
     "sub-level": number,
     "layer": string,
     "sub-layer": string,
-    "opacity": number,
     "split-type": string,
     "split-child": string,
     "stack-index": number,
     "can-move": bool,
     "can-resize": bool,
     "has-focus": bool,
-    "has-shadow": bool,
     "has-parent-zoom": bool,
     "has-fullscreen-zoom": bool,
     "has-ax-reference": bool,
@@ -608,7 +546,7 @@ Rule
 All rules that match the given filter will be applied in the order they were registered. +
 If multiple rules specify a value for the same property, the latter rule will end up overriding that value. +
 If the display and space properties are both set, the space property will take precedence. +
-The following properties require System Integrity Protection to be partially disabled: sticky, sub-layer, opacity, scratchpad.
+The following properties require System Integrity Protection to be partially disabled: sticky, sub-layer.
 
 General Syntax
 ^^^^^^^^^^^^^^
@@ -676,24 +614,11 @@ ARGUMENT
     Specify the value 'auto' to reset back to normal and make it become automatically managed. +
     System Integrity Protection must be partially disabled.
 
-*opacity='<FLOAT_SEL>'*::
-    Set window opacity. +
-    The window will no longer be eligible for automatic change in opacity upon focus change. +
-    Specify the value '0.0' to reset back to full opacity and make it become automatically managed. +
-    System Integrity Protection must be partially disabled.
-
 *native-fullscreen='<BOOL_SEL>'*::
     Window should enter native macOS fullscreen mode.
 
 *grid='<rows>:<cols>:<start-x>:<start-y>:<width>:<height>'*::
     Set window frame based on a self-defined grid.
-
-*scratchpad='<LABEL>'*::
-    Unique identifier used to identify a window scratchpad. +
-    An identifier may only be assigned to a single window at any given time. +
-    A scratchpad window will automatically be treated as a (manage=off) floating window. +
-    If this rule matches multiple windows, only the first window that matched will be assigned this scratchpad identifier. +
-    System Integrity Protection must be partially disabled.
 
 DATAFORMAT
 ^^^^^^^^^^
@@ -710,14 +635,12 @@ DATAFORMAT
     "display": number,
     "space": number,
     "follow_space": bool,
-    "opacity": number,
     "manage": bool (optional),
     "sticky": bool (optional),
     "mouse_follows_focus": bool (optional),
     "sub-layer": string,
     "native-fullscreen": bool (optional),
     "grid": string,
-    "scratchpad": string,
     "one-shot": bool,
     "flags": string
 }

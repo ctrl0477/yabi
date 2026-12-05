@@ -1,10 +1,8 @@
-extern mach_port_t g_bs_port;
 extern uint8_t *g_event_bytes;
 extern struct event_loop g_event_loop;
 extern void *g_workspace_context;
 extern struct process_manager g_process_manager;
 extern struct mouse_state g_mouse_state;
-extern double g_cv_host_clock_frequency;
 
 static TABLE_HASH_FUNC(hash_wm)
 {
@@ -146,21 +144,9 @@ void window_manager_apply_rule_effects_to_window(struct space_manager *sm, struc
         window_manager_set_window_layer(window, effects->layer);
     }
 
-    if (rule_effects_check_flag(effects, RULE_OPACITY) && in_range_ii(effects->opacity, 0.0f, 1.0f)) {
-        window->opacity = effects->opacity;
-        window_manager_set_opacity(wm, window, effects->opacity);
-    }
-
     if (effects->fullscreen == RULE_PROP_ON) {
         AXUIElementSetAttributeValue(window->ref, kAXFullscreenAttribute, kCFBooleanTrue);
         window_set_rule_flag(window, WINDOW_RULE_FULLSCREEN);
-    }
-
-    if (effects->scratchpad) {
-        char *scratchpad = string_copy(effects->scratchpad);
-        if (!window_manager_set_scratchpad_for_window(wm, window, scratchpad)) {
-            free(scratchpad);
-        }
     }
 
     if (effects->grid[0] != 0 && effects->grid[1] != 0) {
@@ -190,7 +176,6 @@ void window_manager_apply_manage_rules_to_window(struct space_manager *sm, struc
     }
 
     if (match) window_manager_apply_manage_rule_effects_to_window(sm, wm, window, &effects);
-    if (effects.scratchpad) free(effects.scratchpad);
 }
 
 void window_manager_apply_rules_to_window(struct space_manager *sm, struct window_manager *wm, struct window *window, char *window_title, char *window_role, char *window_subrole, bool one_shot_rules)
@@ -215,7 +200,6 @@ void window_manager_apply_rules_to_window(struct space_manager *sm, struct windo
     }
 
     if (match) window_manager_apply_rule_effects_to_window(sm, wm, window, &effects);
-    if (effects.scratchpad) free(effects.scratchpad);
 }
 
 void window_manager_set_focus_follows_mouse(struct window_manager *wm, enum ffm_mode mode)
@@ -229,16 +213,6 @@ void window_manager_set_focus_follows_mouse(struct window_manager *wm, enum ffm_
     }
 
     wm->ffm_mode = mode;
-}
-
-void window_manager_set_window_opacity_enabled(struct window_manager *wm, bool enabled)
-{
-    wm->enable_window_opacity = enabled;
-    table_for (struct window *window, wm->window, {
-        if (window_manager_is_window_eligible(window)) {
-            window_manager_set_opacity(wm, window, enabled ? window->opacity : 1.0f);
-        }
-    })
 }
 
 void window_manager_centre_mouse(struct window_manager *wm, struct window *window)
@@ -296,7 +270,6 @@ void window_manager_add_managed_window(struct window_manager *wm, struct window 
 {
     if (view->layout == VIEW_FLOAT) return;
     table_add(&wm->managed_window, &window->id, view);
-    window_manager_purify_window(wm, window);
 }
 
 enum window_op_error window_manager_adjust_window_ratio(struct window_manager *wm, struct window *window, int type, float ratio)
@@ -434,286 +407,12 @@ void window_manager_resize_window(struct window *window, float width, float heig
     CFRelease(size_ref);
 }
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wmissing-field-initializers"
-static inline void window_manager_notify_jankyborders(struct window_animation *animation_list, int animation_count, uint32_t event, bool skip, bool wait)
-{
-    mach_port_t port;
-    if (g_bs_port && bootstrap_look_up(g_bs_port, "git.felix.jbevent", &port) == KERN_SUCCESS) {
-        struct {
-            uint32_t event;
-            uint32_t count;
-            uint32_t proxy_wid[512];
-            uint32_t real_wid[512];
-        } data = { event, 0 };
-
-        for (int i = 0; i < animation_count; ++i) {
-            if (skip && __atomic_load_n(&animation_list[i].skip, __ATOMIC_RELAXED)) continue;
-
-            data.proxy_wid[data.count] = animation_list[i].proxy.id;
-            data.real_wid[data.count]  = animation_list[i].wid;
-
-            ++data.count;
-        }
-
-        mach_send(port, &data, sizeof(data));
-        if (wait) usleep(20000);
-    }
-}
-#pragma clang diagnostic pop
-
-static void window_manager_create_window_proxy(int animation_connection, float alpha, struct window_proxy *proxy)
-{
-    if (!proxy->image) return;
-
-    CFTypeRef frame_region;
-    CGSNewRegionWithRect(&proxy->frame, &frame_region);
-    CFTypeRef empty_region = CGRegionCreateEmptyRegion();
-
-    uint64_t tags = 1ULL << 46;
-    SLSNewWindowWithOpaqueShapeAndContext(animation_connection, 2, frame_region, empty_region, 13|(1 << 18), &tags, 0, 0, 64, &proxy->id, NULL);
-    sls_window_disable_shadow(proxy->id);
-    SLSSetWindowOpacity(animation_connection, proxy->id, 0);
-    SLSSetWindowResolution(animation_connection, proxy->id, 2.0f);
-    SLSSetWindowAlpha(animation_connection, proxy->id, alpha);
-    SLSSetWindowLevel(animation_connection, proxy->id, proxy->level);
-    SLSSetWindowSubLevel(animation_connection, proxy->id, proxy->sub_level);
-    proxy->context = SLWindowContextCreate(animation_connection, proxy->id, 0);
-
-    CGRect frame = { {0, 0}, proxy->frame.size };
-    CGContextClearRect(proxy->context, frame);
-    CGContextDrawImage(proxy->context, frame, proxy->image);
-    CGContextFlush(proxy->context);
-    CFRelease(frame_region);
-    CFRelease(empty_region);
-}
-
-static void window_manager_destroy_window_proxy(int animation_connection, struct window_proxy *proxy)
-{
-    if (proxy->image) {
-        CFRelease(proxy->image);
-        proxy->image = NULL;
-    }
-
-    if (proxy->context) {
-        CGContextRelease(proxy->context);
-        proxy->context = NULL;
-    }
-
-    if (proxy->id) {
-        SLSReleaseWindow(animation_connection, proxy->id);
-        proxy->id = 0;
-    }
-}
-
-static void *window_manager_build_window_proxy_thread_proc(void *data)
-{
-    struct window_animation *animation = data;
-
-    float alpha = 1.0f;
-    SLSGetWindowAlpha(animation->cid, animation->wid, &alpha);
-    animation->proxy.level = window_level(animation->wid);
-    animation->proxy.sub_level = window_sub_level(animation->wid);
-    SLSGetWindowBounds(animation->cid, animation->wid, &animation->proxy.frame);
-    animation->proxy.tx = animation->proxy.frame.origin.x;
-    animation->proxy.ty = animation->proxy.frame.origin.y;
-    animation->proxy.tw = animation->proxy.frame.size.width;
-    animation->proxy.th = animation->proxy.frame.size.height;
-
-    CFArrayRef image_array = SLSHWCaptureWindowList(animation->cid, &animation->wid, 1, (1 << 11) | (1 << 8));
-    if (image_array) {
-        animation->proxy.image = alpha == 1.0f
-                               ? (CGImageRef) CFRetain(CFArrayGetValueAtIndex(image_array, 0))
-                               : cgimage_restore_alpha((CGImageRef) CFArrayGetValueAtIndex(image_array, 0));
-        CFRelease(image_array);
-    } else {
-        animation->proxy.image = NULL;
-    }
-
-    window_manager_create_window_proxy(animation->cid, alpha, &animation->proxy);
-    return NULL;
-}
-
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunused-parameter"
-static CVReturn window_manager_animate_window_list_thread_proc(CVDisplayLinkRef link, const CVTimeStamp *now, const CVTimeStamp *output_time, CVOptionFlags flags, CVOptionFlags *flags_out, void *data)
-{
-    struct window_animation_context *context = data;
-    int animation_count = context->animation_count;
-
-    uint64_t current_clock = output_time->hostTime;
-    if (!context->animation_clock) context->animation_clock = now->hostTime;
-
-    double t = (double)(current_clock - context->animation_clock) / (double)(context->animation_duration * g_cv_host_clock_frequency);
-    if (t <= 0.0) t = 0.0f;
-    if (t >= 1.0) t = 1.0f;
-
-    float mt;
-    switch (context->animation_easing) {
-#define ANIMATION_EASING_TYPE_ENTRY(value) case value##_type: mt = value(t); break;
-        ANIMATION_EASING_TYPE_LIST
-#undef ANIMATION_EASING_TYPE_ENTRY
-    }
-
-    CFTypeRef transaction = SLSTransactionCreate(context->animation_connection);
-    for (int i = 0; i < animation_count; ++i) {
-        if (__atomic_load_n(&context->animation_list[i].skip, __ATOMIC_RELAXED)) continue;
-
-        context->animation_list[i].proxy.tx = lerp(context->animation_list[i].proxy.frame.origin.x,    mt, context->animation_list[i].x);
-        context->animation_list[i].proxy.ty = lerp(context->animation_list[i].proxy.frame.origin.y,    mt, context->animation_list[i].y);
-        context->animation_list[i].proxy.tw = lerp(context->animation_list[i].proxy.frame.size.width,  mt, context->animation_list[i].w);
-        context->animation_list[i].proxy.th = lerp(context->animation_list[i].proxy.frame.size.height, mt, context->animation_list[i].h);
-
-        CGAffineTransform transform = CGAffineTransformMakeTranslation(-context->animation_list[i].proxy.tx, -context->animation_list[i].proxy.ty);
-        CGAffineTransform scale = CGAffineTransformMakeScale(context->animation_list[i].proxy.frame.size.width / context->animation_list[i].proxy.tw, context->animation_list[i].proxy.frame.size.height / context->animation_list[i].proxy.th);
-        SLSTransactionSetWindowTransform(transaction, context->animation_list[i].proxy.id, 0, 0, CGAffineTransformConcat(transform, scale));
-
-        float alpha = 0.0f;
-        SLSGetWindowAlpha(context->animation_connection, context->animation_list[i].wid, &alpha);
-        if (alpha != 0.0f) SLSTransactionSetWindowAlpha(transaction, context->animation_list[i].proxy.id, alpha);
-    }
-    SLSTransactionCommit(transaction, 0);
-    CFRelease(transaction);
-    if (t != 1.0f) goto out;
-
-    pthread_mutex_lock(&g_window_manager.window_animations_lock);
-    SLSDisableUpdate(context->animation_connection);
-    window_manager_notify_jankyborders(context->animation_list, context->animation_count, 1326, true, true);
-    scripting_addition_swap_window_proxy_out(context->animation_list, context->animation_count);
-    for (int i = 0; i < animation_count; ++i) {
-        if (__atomic_load_n(&context->animation_list[i].skip, __ATOMIC_RELAXED)) continue;
-
-        table_remove(&g_window_manager.window_animations_table, &context->animation_list[i].wid);
-        window_manager_destroy_window_proxy(context->animation_connection, &context->animation_list[i].proxy);
-
-    }
-    SLSReenableUpdate(context->animation_connection);
-    pthread_mutex_unlock(&g_window_manager.window_animations_lock);
-
-    SLSReleaseConnection(context->animation_connection);
-    free(context->animation_list);
-    free(context);
-
-    CVDisplayLinkStop(link);
-    CVDisplayLinkRelease(link);
-
-out:
-    return kCVReturnSuccess;
-}
-#pragma clang diagnostic pop
-
-void window_manager_animate_window_list_async(struct window_capture *window_list, int window_count)
-{
-    struct window_animation_context *context = malloc(sizeof(struct window_animation_context));
-
-    SLSNewConnection(0, &context->animation_connection);
-    context->animation_count    = window_count;
-    context->animation_list     = malloc(window_count * sizeof(struct window_animation));
-    context->animation_duration = g_window_manager.window_animation_duration;
-    context->animation_easing   = g_window_manager.window_animation_easing;
-    context->animation_clock    = 0;
-
-    int thread_count = 0;
-    pthread_t *threads = ts_alloc_list(pthread_t, window_count);
-
-    TIME_BODY(window_manager_animate_window_list_async___prep_proxies, {
-    SLSDisableUpdate(context->animation_connection);
-    pthread_mutex_lock(&g_window_manager.window_animations_lock);
-    for (int i = 0; i < window_count; ++i) {
-        context->animation_list[i].window = window_list[i].window;
-        context->animation_list[i].wid    = window_list[i].window->id;
-        context->animation_list[i].x      = window_list[i].x;
-        context->animation_list[i].y      = window_list[i].y;
-        context->animation_list[i].w      = window_list[i].w;
-        context->animation_list[i].h      = window_list[i].h;
-        context->animation_list[i].cid    = context->animation_connection;
-        context->animation_list[i].skip   = false;
-        memset(&context->animation_list[i].proxy, 0, sizeof(struct window_proxy));
-
-        struct window_animation *existing_animation = table_find(&g_window_manager.window_animations_table, &context->animation_list[i].wid);
-        if (existing_animation) {
-            __atomic_store_n(&existing_animation->skip, true, __ATOMIC_RELEASE);
-
-            context->animation_list[i].proxy.frame.origin.x    = (int)(existing_animation->proxy.tx);
-            context->animation_list[i].proxy.frame.origin.y    = (int)(existing_animation->proxy.ty);
-            context->animation_list[i].proxy.frame.size.width  = (int)(existing_animation->proxy.tw);
-            context->animation_list[i].proxy.frame.size.height = (int)(existing_animation->proxy.th);
-            context->animation_list[i].proxy.tx                = (int)(existing_animation->proxy.tx);
-            context->animation_list[i].proxy.ty                = (int)(existing_animation->proxy.ty);
-            context->animation_list[i].proxy.tw                = (int)(existing_animation->proxy.tw);
-            context->animation_list[i].proxy.th                = (int)(existing_animation->proxy.th);
-            context->animation_list[i].proxy.level             = existing_animation->proxy.level;
-            context->animation_list[i].proxy.sub_level         = existing_animation->proxy.sub_level;
-            context->animation_list[i].proxy.image             = existing_animation->proxy.image
-                                                               ? (CGImageRef) CFRetain(existing_animation->proxy.image)
-                                                               : NULL;
-            __asm__ __volatile__ ("" ::: "memory");
-
-            float alpha = 1.0f;
-            SLSGetWindowAlpha(context->animation_connection, context->animation_list[i].wid, &alpha);
-            window_manager_create_window_proxy(context->animation_connection, alpha, &context->animation_list[i].proxy);
-            window_manager_notify_jankyborders(&context->animation_list[i], 1, 1325, true, false);
-            window_manager_notify_jankyborders(existing_animation, 1, 1326, false, false);
-
-            CFTypeRef transaction = SLSTransactionCreate(context->animation_connection);
-            SLSTransactionOrderWindowGroup(transaction, context->animation_list[i].proxy.id, 1, context->animation_list[i].wid);
-            SLSTransactionSetWindowSystemAlpha(transaction, existing_animation->proxy.id, 0);
-            SLSTransactionCommit(transaction, 0);
-            CFRelease(transaction);
-
-            table_remove(&g_window_manager.window_animations_table, &context->animation_list[i].wid);
-            window_manager_destroy_window_proxy(existing_animation->cid, &existing_animation->proxy);
-        } else {
-            pthread_t thread;
-            if (pthread_create(&thread, NULL, &window_manager_build_window_proxy_thread_proc, &context->animation_list[i]) == 0) {
-                threads[thread_count++] = thread;
-            } else {
-                window_manager_build_window_proxy_thread_proc(&context->animation_list[i]);
-            }
-        }
-
-        table_add(&g_window_manager.window_animations_table, &context->animation_list[i].wid, &context->animation_list[i]);
-    }
-    pthread_mutex_unlock(&g_window_manager.window_animations_lock);
-    });
-
-    TIME_BODY(window_manager_animate_window_list_async___wait_for_threads, {
-    for (int i = 0; i < thread_count; ++i) {
-        pthread_join(threads[i], NULL);
-    }
-    });
-
-    TIME_BODY(window_manager_animate_window_list_async___swap_proxy_in, {
-    scripting_addition_swap_window_proxy_in(context->animation_list, context->animation_count);
-    });
-
-    TIME_BODY(window_manager_animate_window_list_async___notify_jb, {
-    window_manager_notify_jankyborders(context->animation_list, context->animation_count, 1325, true, false);
-    });
-
-    TIME_BODY(window_manager_animate_window_list_async___set_frame, {
-    for (int i = 0; i < window_count; ++i) {
-        window_manager_set_window_frame(context->animation_list[i].window, context->animation_list[i].x, context->animation_list[i].y, context->animation_list[i].w, context->animation_list[i].h);
-    }
-    });
-
-    CVDisplayLinkRef link;
-    SLSReenableUpdate(context->animation_connection);
-    CVDisplayLinkCreateWithActiveCGDisplays(&link);
-    CVDisplayLinkSetOutputCallback(link, window_manager_animate_window_list_thread_proc, context);
-    CVDisplayLinkStart(link);
-}
-
 void window_manager_animate_window_list(struct window_capture *window_list, int window_count)
 {
     TIME_FUNCTION;
 
-    if (g_window_manager.window_animation_duration) {
-        window_manager_animate_window_list_async(window_list, window_count);
-    } else {
-        for (int i = 0; i < window_count; ++i) {
-            window_manager_set_window_frame(window_list[i].window, window_list[i].x, window_list[i].y, window_list[i].w, window_list[i].h);
-        }
+    for (int i = 0; i < window_count; ++i) {
+        window_manager_set_window_frame(window_list[i].window, window_list[i].x, window_list[i].y, window_list[i].w, window_list[i].h);
     }
 }
 
@@ -721,11 +420,7 @@ void window_manager_animate_window(struct window_capture capture)
 {
     TIME_FUNCTION;
 
-    if (g_window_manager.window_animation_duration) {
-        window_manager_animate_window_list_async(&capture, 1);
-    } else {
-        window_manager_set_window_frame(capture.window, capture.x, capture.y, capture.w, capture.h);
-    }
+    window_manager_set_window_frame(capture.window, capture.x, capture.y, capture.w, capture.h);
 }
 
 void window_manager_set_window_frame(struct window *window, float x, float y, float width, float height)
@@ -763,60 +458,10 @@ void window_manager_set_window_frame(struct window *window, float x, float y, fl
     });
 }
 
-void window_manager_set_purify_mode(struct window_manager *wm, enum purify_mode mode)
-{
-    wm->purify_mode = mode;
-    table_for (struct window *window, wm->window, {
-        if (window_manager_is_window_eligible(window)) {
-            window_manager_purify_window(wm, window);
-        }
-    })
-}
-
-bool window_manager_set_opacity(struct window_manager *wm, struct window *window, float opacity)
-{
-    if (opacity == 0.0f) {
-        if (wm->enable_window_opacity) {
-            opacity = window->id == wm->focused_window_id ? wm->active_window_opacity : wm->normal_window_opacity;
-        } else {
-            opacity = 1.0f;
-        }
-    }
-
-    return scripting_addition_set_opacity(window->id, opacity, wm->window_opacity_duration);
-}
-
-void window_manager_set_window_opacity(struct window_manager *wm, struct window *window, float opacity)
-{
-    if (!wm->enable_window_opacity)                 return;
-    if (!window_manager_is_window_eligible(window)) return;
-    if (window->opacity != 0.0f)                    return;
-
-    window_manager_set_opacity(wm, window, opacity);
-}
-
 void window_manager_set_menubar_opacity(struct window_manager *wm, float opacity)
 {
     wm->menubar_opacity = opacity;
     SLSSetMenuBarInsetAndAlpha(g_connection, 0, 1, opacity);
-}
-
-void window_manager_set_active_window_opacity(struct window_manager *wm, float opacity)
-{
-    wm->active_window_opacity = opacity;
-    struct window *window = window_manager_focused_window(wm);
-    if (window) window_manager_set_window_opacity(wm, window, wm->active_window_opacity);
-}
-
-void window_manager_set_normal_window_opacity(struct window_manager *wm, float opacity)
-{
-    wm->normal_window_opacity = opacity;
-    table_for (struct window *window, wm->window, {
-        if (window->id == wm->focused_window_id) continue;
-        if (window_manager_is_window_eligible(window)) {
-            window_manager_set_window_opacity(wm, window, wm->normal_window_opacity);
-        }
-    })
 }
 
 void window_manager_adjust_layer(struct window *window, int layer)
@@ -874,27 +519,6 @@ bool window_manager_set_window_layer(struct window *window, int layer)
     CFRelease(window_list);
 
     return result;
-}
-
-void window_manager_purify_window(struct window_manager *wm, struct window *window)
-{
-    int value;
-
-    if (wm->purify_mode == PURIFY_DISABLED) {
-        value = 1;
-    } else if (wm->purify_mode == PURIFY_MANAGED) {
-        value = window_manager_find_managed_window(wm, window) ? 0 : 1;
-    } else /*if (wm->purify_mode == PURIFY_ALWAYS) */ {
-        value = 0;
-    }
-
-    if (scripting_addition_set_shadow(window->id, value)) {
-        if (value) {
-            window_set_flag(window, WINDOW_SHADOW);
-        } else {
-            window_clear_flag(window, WINDOW_SHADOW);
-        }
-    }
 }
 
 int window_manager_find_rank_of_window_in_list(uint32_t wid, uint32_t *window_list, int window_count)
@@ -1494,8 +1118,6 @@ struct window *window_manager_create_and_add_window(struct space_manager *sm, st
         if (window_manager_is_window_eligible(window)) {
             window->is_eligible = true;
             window_manager_apply_rules_to_window(sm, wm, window, window_title, window_role, window_subrole, one_shot_rules);
-            window_manager_purify_window(wm, window);
-            window_manager_set_window_opacity(wm, window, wm->normal_window_opacity);
 
             if (application->is_hidden)                              goto out;
             if (window_check_flag(window, WINDOW_MINIMISE))          goto out;
@@ -1765,7 +1387,6 @@ enum window_op_error window_manager_set_window_insertion(struct space_manager *s
     if (view->insertion_point && view->insertion_point != window->id) {
         struct window_node *insert_node = view_find_window_node(view, view->insertion_point);
         if (insert_node) {
-            insert_feedback_destroy(insert_node);
             insert_node->split = SPLIT_NONE;
             insert_node->child = CHILD_NONE;
             insert_node->insert_dir = 0;
@@ -1773,7 +1394,6 @@ enum window_op_error window_manager_set_window_insertion(struct space_manager *s
     }
 
     if (direction == node->insert_dir) {
-        insert_feedback_destroy(node);
         node->split = SPLIT_NONE;
         node->child = CHILD_NONE;
         node->insert_dir = 0;
@@ -1797,7 +1417,6 @@ enum window_op_error window_manager_set_window_insertion(struct space_manager *s
 
     node->insert_dir = direction;
     view->insertion_point = node->window_order[0];
-    insert_feedback_show(node);
 
     return WINDOW_OP_ERROR_SUCCESS;
 }
@@ -1815,7 +1434,6 @@ enum window_op_error window_manager_stack_window(struct space_manager *sm, struc
     if (b_view) {
         space_manager_untile_window(b_view, b);
         window_manager_remove_managed_window(wm, b->id);
-        window_manager_purify_window(wm, b);
     } else if (window_check_flag(b, WINDOW_FLOAT)) {
         if (!window_manager_is_window_eligible(b)) return WINDOW_OP_ERROR_INVALID_SRC_NODE;
         window_clear_flag(b, WINDOW_FLOAT);
@@ -2115,7 +1733,6 @@ void window_manager_send_window_to_space(struct space_manager *sm, struct window
     if (view) {
         space_manager_untile_window(view, window);
         window_manager_remove_managed_window(wm, window->id);
-        window_manager_purify_window(wm, window);
     }
 
     space_manager_move_window_to_space(dst_sid, window);
@@ -2203,7 +1820,6 @@ void window_manager_make_window_floating(struct space_manager *sm, struct window
         if (view) {
             space_manager_untile_window(view, window);
             window_manager_remove_managed_window(wm, window->id);
-            window_manager_purify_window(wm, window);
         }
         window_set_flag(window, WINDOW_FLOAT);
     } else {
@@ -2230,7 +1846,6 @@ void window_manager_make_window_sticky(struct space_manager *sm, struct window_m
             if (view) {
                 space_manager_untile_window(view, window);
                 window_manager_remove_managed_window(wm, window->id);
-                window_manager_purify_window(wm, window);
             }
             window_set_flag(window, WINDOW_STICKY);
         }
@@ -2248,55 +1863,18 @@ void window_manager_make_window_sticky(struct space_manager *sm, struct window_m
     }
 }
 
-void window_manager_toggle_window_shadow(struct window *window)
-{
-    TIME_FUNCTION;
-
-    bool shadow = !window_check_flag(window, WINDOW_SHADOW);
-    if (scripting_addition_set_shadow(window->id, shadow)) {
-        if (shadow) {
-            window_set_flag(window, WINDOW_SHADOW);
-        } else {
-            window_clear_flag(window, WINDOW_SHADOW);
-        }
-    }
-}
-
 void window_manager_wait_for_native_fullscreen_transition(struct window *window)
 {
     TIME_FUNCTION;
+    (void)window;
 
-    if (workspace_is_macos_monterey() ||
-        workspace_is_macos_ventura() ||
-        workspace_is_macos_sonoma() ||
-        workspace_is_macos_sequoia() ||
-        workspace_is_macos_tahoe() ||
-        workspace_is_macos_goldengate()) {
-        while (!space_is_user(space_manager_active_space())) {
-
-            //
-            // NOTE(asmvik): Window has exited native-fullscreen mode.
-            // We need to spin lock until the display is finished animating
-            // because we are not actually able to interact with the window.
-            //
-            // The display_manager API does not work on macOS Monterey.
-            //
-
-            usleep(100000);
-        }
-    } else {
-        uint32_t did = window_display_id(window->id);
-
-        do {
-
-            //
-            // NOTE(asmvik): Window has exited native-fullscreen mode.
-            // We need to spin lock until the display is finished animating
-            // because we are not actually able to interact with the window.
-            //
-
-            usleep(100000);
-        } while (display_manager_display_is_animating(did));
+    while (!space_is_user(space_manager_active_space())) {
+        //
+        // NOTE(asmvik): Window has exited native-fullscreen mode.
+        // We need to spin lock until the display is finished animating
+        // because we are not actually able to interact with the window.
+        //
+        usleep(100000);
     }
 }
 
@@ -2406,144 +1984,6 @@ void window_manager_toggle_window_windowed_fullscreen(struct window *window)
     }
 }
 
-void window_manager_toggle_window_expose(struct window *window)
-{
-    TIME_FUNCTION;
-
-    window_manager_focus_window_with_raise(&window->application->psn, window->id, window->ref);
-    CoreDockSendNotification(CFSTR("com.apple.expose.front.awake"), 0);
-}
-
-void window_manager_toggle_window_pip(struct space_manager *sm, struct window *window)
-{
-    TIME_FUNCTION;
-
-    uint32_t did = window_display_id(window->id);
-    if (!did) return;
-
-    uint64_t sid = display_space_id(did);
-    struct view *dview = space_manager_find_view(sm, sid);
-
-    CGRect bounds = display_bounds_constrained(did, false);
-    if (dview && view_check_flag(dview, VIEW_ENABLE_PADDING)) {
-        bounds.origin.x    += dview->left_padding;
-        bounds.size.width  -= (dview->left_padding + dview->right_padding);
-        bounds.origin.y    += dview->top_padding;
-        bounds.size.height -= (dview->top_padding + dview->bottom_padding);
-    }
-
-    scripting_addition_scale_window(window->id, bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);
-}
-
-static inline struct window *window_manager_find_scratchpad_window(struct window_manager *wm, char *label)
-{
-    for (int i = 0; i < buf_len(wm->scratchpad_window); ++i) {
-        if (string_equals(wm->scratchpad_window[i].label, label)) {
-            return wm->scratchpad_window[i].window;
-        }
-    }
-
-    return NULL;
-}
-
-bool window_manager_toggle_scratchpad_window_by_label(struct window_manager *wm, char *label)
-{
-    struct window *window = window_manager_find_scratchpad_window(wm, label);
-    return window ? window_manager_toggle_scratchpad_window(wm, window, 0) : false;
-}
-
-bool window_manager_toggle_scratchpad_window(struct window_manager *wm, struct window *window, int forced_mode)
-{
-    TIME_FUNCTION;
-
-    uint64_t sid = space_manager_active_space();
-    if (!sid) return false;
-
-    // TODO(asmvik): Both functions use the same underlying API and could be combined in a single function to reduce redundant work.
-    bool visible_space = window_space(window->id) == sid || window_is_sticky(window->id);
-
-    uint8_t ordered_in = 0;
-    SLSWindowIsOrderedIn(g_connection, window->id, &ordered_in);
-
-    switch (forced_mode) {
-    case 0: goto mode_0;
-    case 1: goto mode_1;
-    case 2: goto mode_2;
-    case 3: goto mode_3;
-    }
-
-mode_0:;
-    if (visible_space && ordered_in) {
-mode_1:;
-        struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, sid, 1, window->id);
-        if (next) {
-            window_manager_focus_window_with_raise(&next->application->psn, next->id, next->ref);
-        } else {
-            _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
-        }
-        scripting_addition_order_window(window->id, 0, 0);
-    } else if (visible_space && !ordered_in) {
-mode_2:;
-        scripting_addition_order_window(window->id, 1, 0);
-        window_manager_focus_window_with_raise(&window->application->psn, window->id, window->ref);
-    } else {
-mode_3:;
-        space_manager_move_window_to_space(sid, window);
-        scripting_addition_order_window(window->id, 1, 0);
-        window_manager_focus_window_with_raise(&window->application->psn, window->id, window->ref);
-    }
-
-    return true;
-}
-
-bool window_manager_set_scratchpad_for_window(struct window_manager *wm, struct window *window, char *label)
-{
-    struct window *existing_window = window_manager_find_scratchpad_window(wm, label);
-    if (existing_window) return false;
-
-    window_manager_remove_scratchpad_for_window(wm, window, false);
-    buf_push(wm->scratchpad_window, ((struct scratchpad) {
-        .label = label,
-        .window = window
-    }));
-    window->scratchpad = label;
-    window_manager_make_window_floating(&g_space_manager, wm, window, true, false);
-
-    return true;
-}
-
-bool window_manager_remove_scratchpad_for_window(struct window_manager *wm, struct window *window, bool unfloat)
-{
-    for (int i = 0; i < buf_len(wm->scratchpad_window); ++i) {
-        if (wm->scratchpad_window[i].window == window) {
-            window->scratchpad = NULL;
-
-            free(wm->scratchpad_window[i].label);
-            buf_del(wm->scratchpad_window, i);
-
-            if (unfloat) {
-                window_manager_toggle_scratchpad_window(wm, window, 3);
-                window_manager_make_window_floating(&g_space_manager, wm, window, false, false);
-            }
-
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void window_manager_scratchpad_recover_windows(void)
-{
-    int window_count;
-    uint32_t *window_list = window_manager_existing_application_window_list(NULL, &window_count);
-    if (!window_list) return;
-
-    if (scripting_addition_order_window_in(window_list, window_count)) {
-        space_manager_refresh_application_windows(&g_space_manager);
-    }
-}
-
 static void window_manager_validate_windows_on_space(struct window_manager *wm, struct view *view, uint32_t *window_list, int window_count)
 {
     int view_window_count;
@@ -2576,7 +2016,6 @@ static void window_manager_validate_windows_on_space(struct window_manager *wm, 
             view_remove_window_node(view, window);
             window_manager_adjust_layer(window, LAYER_NORMAL);
             window_manager_remove_managed_window(wm, window->id);
-            window_manager_purify_window(wm, window);
 
             view_set_flag(view, VIEW_IS_DIRTY);
         }
@@ -2605,7 +2044,6 @@ static void window_manager_check_for_windows_on_space(struct window_manager *wm,
             view_remove_window_node(existing_view, window);
             window_manager_adjust_layer(window, LAYER_NORMAL);
             window_manager_remove_managed_window(wm, window->id);
-            window_manager_purify_window(wm, window);
             view_set_flag(existing_view, VIEW_IS_DIRTY);
         }
 
@@ -2660,9 +2098,6 @@ void window_manager_correct_for_mission_control_changes(struct space_manager *sm
     uint32_t *display_list = display_manager_active_display_list(&display_count);
     if (!display_list) return;
 
-    float animation_duration = wm->window_animation_duration;
-    wm->window_animation_duration = 0.0f;
-
     for (int i = 0; i < display_count; ++i) {
         uint32_t did = display_list[i];
 
@@ -2679,8 +2114,6 @@ void window_manager_correct_for_mission_control_changes(struct space_manager *sm
             }
         }
     }
-
-    wm->window_animation_duration = animation_duration;
 }
 
 void window_manager_handle_display_add_and_remove(struct space_manager *sm, struct window_manager *wm, uint32_t did)
@@ -2719,26 +2152,15 @@ void window_manager_init(struct window_manager *wm)
     AXUIElementSetMessagingTimeout(wm->system_element, 1.0);
 
     wm->ffm_mode = FFM_DISABLED;
-    wm->purify_mode = PURIFY_DISABLED;
     wm->window_origin_mode = WINDOW_ORIGIN_DEFAULT;
     wm->enable_mff = false;
-    wm->enable_window_opacity = false;
     wm->menubar_opacity = 1.0f;
-    wm->active_window_opacity = 1.0f;
-    wm->normal_window_opacity = 1.0f;
-    wm->window_opacity_duration = 0.0f;
-    wm->window_animation_duration = 0.0f;
-    wm->window_animation_easing = ease_out_circ_type;
-    wm->insert_feedback_colour = rgba_colour_from_hex(0xffd75f5f);
 
     table_init(&wm->application, 150, hash_wm, compare_wm);
     table_init(&wm->window, 150, hash_wm, compare_wm);
     table_init(&wm->managed_window, 150, hash_wm, compare_wm);
     table_init(&wm->window_lost_focused_event, 150, hash_wm, compare_wm);
     table_init(&wm->application_lost_front_switched_event, 150, hash_wm, compare_wm);
-    table_init(&wm->window_animations_table, 150, hash_wm, compare_wm);
-    table_init(&wm->insert_feedback, 150, hash_wm, compare_wm);
-    pthread_mutex_init(&wm->window_animations_lock, NULL);
 }
 
 void window_manager_begin(struct space_manager *sm, struct window_manager *wm)
@@ -2767,6 +2189,5 @@ void window_manager_begin(struct space_manager *sm, struct window_manager *wm)
         wm->last_window_id = window->id;
         wm->focused_window_id = window->id;
         wm->focused_window_psn = window->application->psn;
-        window_manager_set_window_opacity(wm, window, wm->active_window_opacity);
     }
 }

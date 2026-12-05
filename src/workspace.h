@@ -4,11 +4,7 @@
 #define SUPPORTED_MACOS_VERSION_LIST    \
     SUPPORT_MACOS_VERSION(goldengate, 27) \
     SUPPORT_MACOS_VERSION(tahoe,      26) \
-    SUPPORT_MACOS_VERSION(sequoia,    15) \
-    SUPPORT_MACOS_VERSION(sonoma,     14) \
-    SUPPORT_MACOS_VERSION(ventura,    13) \
-    SUPPORT_MACOS_VERSION(monterey,   12) \
-    SUPPORT_MACOS_VERSION(bigsur,     11)
+    SUPPORT_MACOS_VERSION(sequoia,    15)
 
 #define SUPPORT_MACOS_VERSION(name, major_version) \
 static bool _workspace_is_macos_version_##name; \
@@ -35,6 +31,5 @@ void workspace_application_observe_activation_policy(void *context, struct proce
 int workspace_display_notch_height(uint32_t did);
 pid_t workspace_get_dock_pid(void);
 bool workspace_event_handler_begin(void **context);
-bool workspace_use_macos_space_workaround(void);
 
 #endif

@@ -54,37 +54,6 @@ struct window_capture
     float x, y, w, h;
 };
 
-struct window_proxy
-{
-    uint32_t id;
-    CGContextRef context;
-    float tx, ty, tw, th;
-    CGRect frame;
-    int level;
-    int sub_level;
-    CGImageRef image;
-};
-
-struct window_animation
-{
-    struct window *window;
-    uint32_t wid;
-    float x, y, w, h;
-    int cid;
-    struct window_proxy proxy;
-    volatile bool skip;
-};
-
-struct window_animation_context
-{
-    int animation_connection;
-    int animation_easing;
-    float animation_duration;
-    uint64_t animation_clock;
-    struct window_animation *animation_list;
-    int animation_count;
-};
-
 struct balance_node
 {
     int y_count;
@@ -142,12 +111,6 @@ static const char *auto_balance_str[] = {
     "on"
 };
 
-struct feedback_window
-{
-    uint32_t id;
-    CGContextRef context;
-};
-
 #define NODE_MAX_WINDOW_COUNT 32
 struct window_node
 {
@@ -163,7 +126,6 @@ struct window_node
     enum window_node_split split;
     enum window_node_child child;
     int insert_dir;
-    struct feedback_window feedback_window;
 };
 
 enum view_type
@@ -218,9 +180,6 @@ struct view
 #define view_check_flag(v, x) ((v)->flags  &  (x))
 #define view_clear_flag(v, x) ((v)->flags &= ~(x))
 #define view_set_flag(v, x)   ((v)->flags |=  (x))
-
-void insert_feedback_show(struct window_node *node);
-void insert_feedback_destroy(struct window_node *node);
 
 void window_node_flush(struct window_node *node);
 void window_node_update(struct view *view, struct window_node *node);

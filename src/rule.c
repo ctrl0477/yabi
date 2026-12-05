@@ -26,14 +26,12 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
             "\t\"display\":%d,\n"
             "\t\"space\":%d,\n"
             "\t\"follow_space\":%s,\n"
-            "\t\"opacity\":%.4f,\n"
             "\t\"manage\":%s,\n"
             "\t\"sticky\":%s,\n"
             "\t\"mouse_follows_focus\":%s,\n"
             "\t\"sub-layer\":\"%s\",\n"
             "\t\"native-fullscreen\":%s,\n"
             "\t\"grid\":\"%d:%d:%d:%d:%d:%d\",\n"
-            "\t\"scratchpad\":\"%s\",\n"
             "\t\"one-shot\":%s,\n"
             "\t\"flags\":\"0x%08x\"\n"
             "}",
@@ -46,7 +44,6 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
             rule->effects.did ? display_manager_display_id_arrangement(rule->effects.did) : 0,
             rule->effects.sid ? space_manager_mission_control_index(rule->effects.sid) : 0,
             json_bool(rule_effects_check_flag(&rule->effects, RULE_FOLLOW_SPACE)),
-            rule->effects.opacity,
             json_optional_bool(rule->effects.manage),
             json_optional_bool(rule->effects.sticky),
             json_optional_bool(rule->effects.mff),
@@ -55,7 +52,6 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
             rule->effects.grid[0], rule->effects.grid[1],
             rule->effects.grid[2], rule->effects.grid[3],
             rule->effects.grid[4], rule->effects.grid[5],
-            rule->effects.scratchpad ? rule->effects.scratchpad : "",
             json_bool(rule_check_flag(rule, RULE_ONE_SHOT)),
             (uint32_t)(rule->effects.flags << 16) | (uint32_t)rule->flags);
 }
@@ -80,19 +76,9 @@ void rule_combine_effects(struct rule_effects *effects, struct rule_effects *res
         }
     }
 
-    if (rule_effects_check_flag(effects, RULE_OPACITY) && in_range_ii(effects->opacity, 0.0f, 1.0f)) {
-        result->opacity = effects->opacity;
-        rule_effects_set_flag(result, RULE_OPACITY);
-    }
-
     if (rule_effects_check_flag(effects, RULE_LAYER)) {
         result->layer = effects->layer;
         rule_effects_set_flag(result, RULE_LAYER);
-    }
-
-    if (effects->scratchpad) {
-        if (result->scratchpad) free(result->scratchpad);
-        result->scratchpad = string_copy(effects->scratchpad);
     }
 
     if (effects->manage     != RULE_PROP_UD) result->manage     = effects->manage;
@@ -216,6 +202,4 @@ void rule_destroy(struct rule *rule)
     if (rule->title)   free(rule->title);
     if (rule->role)    free(rule->role);
     if (rule->subrole) free(rule->subrole);
-
-    if (rule->effects.scratchpad) free(rule->effects.scratchpad);
 }

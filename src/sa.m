@@ -274,26 +274,26 @@ static int scripting_addition_perform_validation(void)
     bool is_latest_version_installed = scripting_addition_check() == 0;
 
     if (!scripting_addition_request_handshake(version, &attrib)) {
-        notify("scripting-addition", "connection failed!");
+        warn("yabai: scripting-addition connection failed!\n");
         return 1;
     }
 
     if (string_equals(version, OSAX_VERSION)) {
         if ((attrib & OSAX_ATTRIB_ALL) == OSAX_ATTRIB_ALL) {
-            notify("scripting-addition", "payload v%s", version);
+            debug("yabai: scripting-addition payload v%s\n", version);
             return 0;
         }
 
-        notify("scripting-addition", "payload (0x%X) doesn't support this macOS version!", attrib);
+        warn("yabai: scripting-addition payload (0x%X) doesn't support this macOS version!\n", attrib);
         return 1;
     }
 
     if (!is_latest_version_installed) {
-        notify("scripting-addition", "payload is outdated, updating..");
+        warn("yabai: scripting-addition payload is outdated, updating..\n");
         return scripting_addition_install();
     }
 
-    notify("scripting-addition", "payload is outdated, restarting Dock.app..");
+    warn("yabai: scripting-addition payload is outdated, restarting Dock.app..\n");
     scripting_addition_restart_dock();
     return 0;
 }
@@ -314,7 +314,6 @@ static bool scripting_addition_is_sip_friendly(void)
     return true;
 }
 
-#ifdef __arm64__
 static bool scripting_addition_is_arm64e_enabled(void)
 {
     char bootargs[2048];
@@ -328,7 +327,6 @@ static bool scripting_addition_is_arm64e_enabled(void)
 
     return false;
 }
-#endif
 
 static bool mach_loader_inject_payload(void)
 {
@@ -351,13 +349,11 @@ int scripting_addition_uninstall(void)
 {
     if (!scripting_addition_is_sip_friendly()) {
         warn("yabai: System Integrity Protection: Filesystem Protections and Debugging Restrictions must be disabled!\n");
-        notify("scripting-addition", "System Integrity Protection: Filesystem Protections and Debugging Restrictions must be disabled!");
         return 1;
     }
 
     if (!is_root()) {
         warn("yabai: scripting-addition must be uninstalled as root!\n");
-        notify("scripting-addition", "must be uninstalled as root!");
         return 1;
     }
 
@@ -373,14 +369,12 @@ int scripting_addition_load(void)
 
     if (!is_root()) {
         warn("yabai: scripting-addition must be loaded as root!\n");
-        notify("scripting-addition", "must be loaded as root!");
         result = 1;
         goto out;
     }
 
     if (!scripting_addition_is_sip_friendly()) {
         warn("yabai: System Integrity Protection: Filesystem Protections and Debugging Restrictions must be disabled!\n");
-        notify("scripting-addition", "System Integrity Protection: Filesystem Protections and Debugging Restrictions must be disabled!");
         result = 1;
         goto out;
     }
@@ -390,18 +384,14 @@ int scripting_addition_load(void)
         goto out;
     }
 
-#ifdef __arm64__
     if (!scripting_addition_is_arm64e_enabled()) {
         warn("yabai: missing required nvram boot-arg '-arm64e_preview_abi'!\n");
-        notify("scripting-addition", "missing required nvram boot-arg '-arm64e_preview_abi'!");
         result = 1;
         goto out;
     }
-#endif
 
     if (!mach_loader_inject_payload()) {
         warn("yabai: scripting-addition failed to inject payload into Dock.app!\n");
-        notify("scripting-addition", "failed to inject payload into Dock.app!");
         result = 1;
         goto out;
     }
@@ -490,15 +480,6 @@ bool scripting_addition_move_window(uint32_t wid, int x, int y)
     return sa_payload_send(SA_OPCODE_WINDOW_MOVE);
 }
 
-bool scripting_addition_set_opacity(uint32_t wid, float opacity, float duration)
-{
-    sa_payload_init();
-    pack(wid);
-    pack(opacity);
-    pack(duration);
-    return sa_payload_send(duration > 0.0f ? SA_OPCODE_WINDOW_OPACITY_FADE : SA_OPCODE_WINDOW_OPACITY);
-}
-
 bool scripting_addition_set_layer(uint32_t wid, int layer)
 {
     sa_payload_init();
@@ -515,62 +496,11 @@ bool scripting_addition_set_sticky(uint32_t wid, bool sticky)
     return sa_payload_send(SA_OPCODE_WINDOW_STICKY);
 }
 
-bool scripting_addition_set_shadow(uint32_t wid, bool shadow)
-{
-    sa_payload_init();
-    pack(wid);
-    pack(shadow);
-    return sa_payload_send(SA_OPCODE_WINDOW_SHADOW);
-}
-
 bool scripting_addition_focus_window(uint32_t wid)
 {
     sa_payload_init();
     pack(wid);
     return sa_payload_send(SA_OPCODE_WINDOW_FOCUS);
-}
-
-bool scripting_addition_scale_window(uint32_t wid, float x, float y, float w, float h)
-{
-    sa_payload_init();
-    pack(wid);
-    pack(x);
-    pack(y);
-    pack(w);
-    pack(h);
-    return sa_payload_send(SA_OPCODE_WINDOW_SCALE);
-}
-
-bool scripting_addition_swap_window_proxy_in(struct window_animation *animation_list, int animation_count)
-{
-    uint32_t dummy_wid = 0;
-    sa_payload_init();
-    pack(animation_count);
-    for (int i = 0; i < animation_count; ++i) {
-        if (__atomic_load_n(&animation_list[i].skip, __ATOMIC_RELAXED)) {
-            pack(dummy_wid);
-        } else {
-            pack(animation_list[i].wid);
-            pack(animation_list[i].proxy.id);
-        }
-    }
-    return sa_payload_send(SA_OPCODE_WINDOW_SWAP_PROXY_IN);
-}
-
-bool scripting_addition_swap_window_proxy_out(struct window_animation *animation_list, int animation_count)
-{
-    uint32_t dummy_wid = 0;
-    sa_payload_init();
-    pack(animation_count);
-    for (int i = 0; i < animation_count; ++i) {
-        if (__atomic_load_n(&animation_list[i].skip, __ATOMIC_RELAXED)) {
-            pack(dummy_wid);
-        } else {
-            pack(animation_list[i].wid);
-            pack(animation_list[i].proxy.id);
-        }
-    }
-    return sa_payload_send(SA_OPCODE_WINDOW_SWAP_PROXY_OUT);
 }
 
 bool scripting_addition_order_window(uint32_t a_wid, int order, uint32_t b_wid)
@@ -580,25 +510,6 @@ bool scripting_addition_order_window(uint32_t a_wid, int order, uint32_t b_wid)
     pack(order);
     pack(b_wid);
     return sa_payload_send(SA_OPCODE_WINDOW_ORDER);
-}
-
-extern int g_connection;
-bool scripting_addition_order_window_in(uint32_t *window_list, int window_count)
-{
-    uint32_t dummy_wid = 0;
-    uint8_t ordered_in = 0;
-
-    sa_payload_init();
-    pack(window_count);
-    for (int i = 0; i < window_count; ++i) {
-        SLSWindowIsOrderedIn(g_connection, window_list[i], &ordered_in);
-        if (ordered_in) {
-            pack(dummy_wid);
-        } else {
-            pack(window_list[i]);
-        }
-    }
-    return sa_payload_send(SA_OPCODE_WINDOW_ORDER_IN);
 }
 
 bool scripting_addition_move_window_list_to_space(uint64_t sid, uint32_t *window_list, int window_count)

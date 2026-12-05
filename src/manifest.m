@@ -1,17 +1,9 @@
 #include <objc/objc-runtime.h>
 #include <Carbon/Carbon.h>
 #include <Cocoa/Cocoa.h>
-#include <CoreVideo/CoreVideo.h>
 #include <mach/mach_time.h>
 #include <mach-o/dyld.h>
 #include <mach-o/swap.h>
-#include <bootstrap.h>
-
-#ifdef __x86_64__
-#include <emmintrin.h>
-#elif __arm64__
-#include <arm_neon.h>
-#endif
 
 #include <stdio.h>
 #include <stddef.h>
@@ -46,8 +38,6 @@
 #include "misc/macros.h"
 #include "misc/memory_pool.h"
 #include "misc/ts.h"
-//#include "misc/autorelease.h"
-#include "misc/notify.h"
 #include "misc/log.h"
 #include "misc/helpers.h"
 #include "misc/timer.h"

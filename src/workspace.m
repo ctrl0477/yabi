@@ -14,17 +14,6 @@ bool workspace_event_handler_begin(void **context)
     return true;
 }
 
-bool workspace_use_macos_space_workaround(void)
-{
-    NSOperatingSystemVersion os_version = [[NSProcessInfo processInfo] operatingSystemVersion];
-
-    if (os_version.majorVersion == 12 && os_version.minorVersion >= 7) return true;
-    if (os_version.majorVersion == 13 && os_version.minorVersion >= 6) return true;
-    if (os_version.majorVersion == 14 && os_version.minorVersion >= 5) return true;
-
-    return os_version.majorVersion >= 15;
-}
-
 void *workspace_application_create_running_ns_application(struct process *process)
 {
     return [[NSRunningApplication runningApplicationWithProcessIdentifier:process->pid] retain];
@@ -126,11 +115,9 @@ int workspace_display_notch_height(uint32_t did)
 {
     if (!CGDisplayIsBuiltin(did)) return 0;
 
-    if (__builtin_available(macos 12.0, *)) {
-        for (NSScreen *screen in [NSScreen screens]) {
-            if ([[[screen deviceDescription] objectForKey:@"NSScreenNumber"] unsignedIntValue] == did) {
-                return screen.safeAreaInsets.top;
-            }
+    for (NSScreen *screen in [NSScreen screens]) {
+        if ([[[screen deviceDescription] objectForKey:@"NSScreenNumber"] unsignedIntValue] == did) {
+            return screen.safeAreaInsets.top;
         }
     }
 
