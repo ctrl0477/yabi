@@ -6,20 +6,20 @@
   <b>Tiling window management for the Mac.</b>
 </p>
 <p align="center">
-  <a href="https://github.com/asmvik/yabai/blob/master/LICENSE.txt">
-    <img src="https://img.shields.io/github/license/asmvik/yabai.svg?color=green" alt="License Badge">
+  <a href="https://github.com/ctrl0477/yabi/blob/main/LICENSE">
+    <img src="https://img.shields.io/github/license/ctrl0477/yabi.svg?color=green" alt="License Badge">
   </a>
-  <a href="https://github.com/asmvik/yabai/blob/master/doc/yabai.asciidoc">
+  <a href="https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc">
     <img src="https://img.shields.io/badge/view-documentation-green.svg" alt="Documentation Badge">
   </a>
   <a href="https://github.com/asmvik/yabai/wiki">
     <img src="https://img.shields.io/badge/view-wiki-green.svg" alt="Wiki Badge">
   </a>
-  <a href="https://github.com/asmvik/yabai/blob/master/CHANGELOG.md">
+  <a href="https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md">
     <img src="https://img.shields.io/badge/view-changelog-green.svg" alt="Changelog Badge">
   </a>
-  <a href="https://github.com/asmvik/yabai/releases">
-    <img src="https://img.shields.io/github/commits-since/asmvik/yabai/latest.svg?color=green" alt="Version Badge">
+  <a href="https://github.com/ctrl0477/yabi/releases">
+    <img src="https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green" alt="Version Badge">
   </a>
 </p>
 
@@ -82,10 +82,10 @@ I take no responsibility if anything should happen to your machine while trying 
 You acknowledge that you understand the potential risk that may come from disabling [&nearr;&nbsp;System&nbsp;Integrity&nbsp;Protection][external-about-sip] on your system, and I make no recommendation as to whether you should or should not disable System Integrity Protection.
 
 <!-- Project internal links -->
-[yabai-license]: LICENSE.txt
-[yabai-examples]: https://github.com/asmvik/yabai/tree/master/examples
+[yabai-license]: LICENSE
+[yabai-examples]: https://github.com/ctrl0477/yabi/tree/main/examples
 [yabai-wiki]: https://github.com/asmvik/yabai/wiki
-[yabai-docs]: https://github.com/asmvik/yabai/blob/master/doc/yabai.asciidoc
+[yabai-docs]: https://github.com/ctrl0477/yabi/blob/main/doc/yabai.asciidoc
 
 <!-- Links to other GitHub projects/users -->
 [gh-skhd]: https://github.com/asmvik/skhd
