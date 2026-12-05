@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [9.0.0] - 2026-12-06
 ### Removed
 - Trimmed non-core and redundant scripting-addition features: removed `display --space`, `space --switch`, `space --move`, `space --display`, same-display `space --swap`, `window --toggle sticky`, `window --sub-layer`, `window --raise`, `window --lower`, and the `sticky=` / `sub-layer=` rule properties.
 - Removed unused and redundant scripting-addition opcodes (`SA_OPCODE_SPACE_MOVE`, `SA_OPCODE_WINDOW_MOVE`, `SA_OPCODE_WINDOW_STICKY`, `SA_OPCODE_WINDOW_FOCUS`, `SA_OPCODE_WINDOW_ORDER`, `SA_OPCODE_WINDOW_LIST_TO_SPACE`, `SA_OPCODE_WINDOW_TO_SPACE`) along with `DPDesktopPictureManager`, `moveSpace`, and `setFrontWindow` byte-pattern scans from the `Dock.app` payload.
@@ -855,9 +857,10 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 
 ---
 
-*as per release v8.0.0*
+*as per release v9.0.0*
 
-[Unreleased]: https://github.com/ctrl0477/yabi/compare/v8.0.0...HEAD
+[Unreleased]: https://github.com/ctrl0477/yabi/compare/v9.0.0...HEAD
+[9.0.0]: https://github.com/ctrl0477/yabi/compare/v8.0.0...v9.0.0
 [8.0.0]: https://github.com/ctrl0477/yabi/compare/v7.1.29...v8.0.0
 [7.1.29]: https://github.com/ctrl0477/yabi/compare/v7.1.28...v7.1.29
 [7.1.28]: https://github.com/ctrl0477/yabi/compare/v7.1.27...v7.1.28

@@ -20,7 +20,7 @@
 #define HELP_OPT_LONG           "--help"
 #define HELP_OPT_SHRT           "-h"
 
-#define MAJOR  8
+#define MAJOR  9
 #define MINOR  0
 #define PATCH  0
 
