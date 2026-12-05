@@ -51,12 +51,13 @@ static inline uint64_t ts_align(uint64_t used, uint64_t align)
 
 static inline void *ts_alloc_aligned(uint64_t alignment, uint64_t size)
 {
+    uint64_t used = __atomic_load_n(&g_temp_storage.used, __ATOMIC_RELAXED);
+
     for (;;) {
-        uint64_t used = __atomic_load_n(&g_temp_storage.used, __ATOMIC_RELAXED);
         uint64_t aligned = ts_align(used, alignment);
         uint64_t new_used = aligned + size;
 
-        if (__sync_bool_compare_and_swap(&g_temp_storage.used, used, new_used)) {
+        if (__atomic_compare_exchange_n(&g_temp_storage.used, &used, new_used, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
             ts_assert_within_bounds(new_used);
             return g_temp_storage.memory + aligned;
         }
@@ -65,7 +66,7 @@ static inline void *ts_alloc_aligned(uint64_t alignment, uint64_t size)
 
 static inline void *ts_alloc_unaligned(uint64_t size)
 {
-    uint64_t used = __sync_fetch_and_add(&g_temp_storage.used, size);
+    uint64_t used = __atomic_fetch_add(&g_temp_storage.used, size, __ATOMIC_RELAXED);
     ts_assert_within_bounds(used+size);
     return g_temp_storage.memory + used;
 }
@@ -76,7 +77,7 @@ static inline void *ts_expand(void *ptr, uint64_t old_size, uint64_t increment)
 {
     if (ptr) {
         assert(ptr == g_temp_storage.memory + g_temp_storage.used - old_size);
-        uint64_t used = __sync_fetch_and_add(&g_temp_storage.used, increment);
+        uint64_t used = __atomic_fetch_add(&g_temp_storage.used, increment, __ATOMIC_RELAXED);
         ts_assert_within_bounds(used+increment);
     } else {
         ptr = ts_alloc_unaligned(increment);
@@ -90,9 +91,9 @@ static inline void *ts_resize(void *ptr, uint64_t old_size, uint64_t new_size)
 {
     assert(ptr == g_temp_storage.memory + g_temp_storage.used - old_size);
     if (new_size > old_size) {
-        __sync_fetch_and_add(&g_temp_storage.used, new_size - old_size);
+        __atomic_fetch_add(&g_temp_storage.used, new_size - old_size, __ATOMIC_RELAXED);
     } else if (new_size < old_size) {
-        __sync_fetch_and_sub(&g_temp_storage.used, old_size - new_size);
+        __atomic_fetch_sub(&g_temp_storage.used, old_size - new_size, __ATOMIC_RELAXED);
     }
     return ptr;
 }

@@ -28,7 +28,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
-#include <semaphore.h>
+#include <time.h>
 #include <pthread.h>
 #include <pwd.h>
 #include <spawn.h>

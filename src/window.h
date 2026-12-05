@@ -125,6 +125,17 @@ static inline bool window_check_rule_flag(struct window *w, enum window_rule_fla
 static inline void window_clear_rule_flag(struct window *w, enum window_rule_flag x) { w->rule_flags &= ~x; }
 static inline void window_set_rule_flag(struct window *w, enum window_rule_flag x) { w->rule_flags |= x; }
 
+static inline bool window_is_valid(struct window *w)
+{
+    return __atomic_load_n(&w->id_ptr, __ATOMIC_ACQUIRE) == &w->id;
+}
+
+static inline bool window_invalidate(struct window *w)
+{
+    uint32_t *expected = &w->id;
+    return __atomic_compare_exchange_n(&w->id_ptr, &expected, NULL, false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED);
+}
+
 CFStringRef window_display_uuid(uint32_t wid);
 uint32_t window_display_id(uint32_t wid);
 uint64_t window_space(uint32_t wid);

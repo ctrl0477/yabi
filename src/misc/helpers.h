@@ -1,19 +1,14 @@
 #ifndef HELPERS_H
 #define HELPERS_H
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 static inline uint64_t read_os_timer(void)
 {
-    uint64_t result = mach_absolute_time();
-    Nanoseconds nano = AbsoluteToNanoseconds(*(AbsoluteTime *) &result);
-    return *(uint64_t *) &nano;
+    return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
 }
-#pragma clang diagnostic pop
 
-static inline uint64_t read_os_freq(void)
+static inline float elapsed_ms_since(uint64_t start_ns, uint64_t now_ns)
 {
-    return 1000000000;
+    return now_ns > start_ns ? (float)(now_ns - start_ns) * 1e-6f : 0.0f;
 }
 
 static const CFStringRef kAXEnhancedUserInterface = CFSTR("AXEnhancedUserInterface");

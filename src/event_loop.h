@@ -63,10 +63,10 @@ struct event_loop
 {
     bool is_running;
     pthread_t thread;
-    sem_t *semaphore;
+    dispatch_semaphore_t semaphore;
     struct memory_pool pool;
-    struct event *head;
-    struct event *tail;
+    _Alignas(128) struct event *head;
+    _Alignas(128) struct event *tail;
 };
 
 bool event_loop_begin(struct event_loop *event_loop);

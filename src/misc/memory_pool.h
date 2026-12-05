@@ -28,16 +28,17 @@ bool memory_pool_init(struct memory_pool *pool, uint64_t size)
 
 void *memory_pool_push(struct memory_pool *pool, uint64_t size)
 {
+    uint64_t used = __atomic_load_n(&pool->used, __ATOMIC_RELAXED);
+
     for (;;) {
-        uint64_t used = __atomic_load_n(&pool->used, __ATOMIC_RELAXED);
         uint64_t new_used = used + size;
 
         if (new_used < pool->size) {
-            if (__sync_bool_compare_and_swap(&pool->used, used, new_used)) {
+            if (__atomic_compare_exchange_n(&pool->used, &used, new_used, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
                 return pool->memory + used;
             }
         } else {
-            if (__sync_bool_compare_and_swap(&pool->used, used, size)) {
+            if (__atomic_compare_exchange_n(&pool->used, &used, size, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
                 return pool->memory;
             }
         }

@@ -21,7 +21,7 @@ void *workspace_application_create_running_ns_application(struct process *proces
 
 void workspace_application_destroy_running_ns_application(void *ws_context, struct process *process)
 {
-    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
 
     if (application) {
         if ([application observationInfo]) {
@@ -57,7 +57,7 @@ void workspace_application_destroy_running_ns_application(void *ws_context, stru
 
 void workspace_application_observe_finished_launching(void *context, struct process *process)
 {
-    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
     if (application) {
         [application addObserver:context forKeyPath:@"finishedLaunching" options:NSKeyValueObservingOptionInitial|NSKeyValueObservingOptionNew context:process];
     } else {
@@ -67,7 +67,7 @@ void workspace_application_observe_finished_launching(void *context, struct proc
 
 void workspace_application_observe_activation_policy(void *context, struct process *process)
 {
-    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
     if (application) {
         [application addObserver:context forKeyPath:@"activationPolicy" options:NSKeyValueObservingOptionInitial|NSKeyValueObservingOptionNew context:process];
     } else {
@@ -77,7 +77,7 @@ void workspace_application_observe_activation_policy(void *context, struct proce
 
 void workspace_application_unobserve(void *ws_context, struct process *process)
 {
-    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
     if (application) {
         @try {
             [application removeObserver:ws_context forKeyPath:@"activationPolicy" context:process];
@@ -91,7 +91,7 @@ void workspace_application_unobserve(void *ws_context, struct process *process)
 
 bool workspace_application_is_observable(struct process *process)
 {
-    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
     if (application) {
         process->policy = [application activationPolicy];
         return process->policy == NSApplicationActivationPolicyRegular;
@@ -103,7 +103,7 @@ bool workspace_application_is_observable(struct process *process)
 
 bool workspace_application_is_finished_launching(struct process *process)
 {
-    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+    NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
     if (application) {
         return [application isFinishedLaunching] == YES;
     } else {
@@ -197,7 +197,7 @@ extern struct event_loop g_event_loop;
 {
     if ([keyPath isEqualToString:@"activationPolicy"]) {
         struct process *process = context;
-        if (process->terminated) return;
+        if (__atomic_load_n(&process->terminated, __ATOMIC_ACQUIRE)) return;
 
         id result = [change objectForKey:NSKeyValueChangeNewKey];
         if ([result intValue] != process->policy) {
@@ -222,7 +222,7 @@ extern struct event_loop g_event_loop;
 
     if ([keyPath isEqualToString:@"finishedLaunching"]) {
         struct process *process = context;
-        if (process->terminated) return;
+        if (__atomic_load_n(&process->terminated, __ATOMIC_ACQUIRE)) return;
 
         id result = [change objectForKey:NSKeyValueChangeNewKey];
         if ([result intValue] == 1) {

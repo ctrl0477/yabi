@@ -64,17 +64,17 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
 {
     struct process *process = context;
 
-    if (__atomic_load_n(&process->terminated, __ATOMIC_RELAXED)) {
+    if (__atomic_load_n(&process->terminated, __ATOMIC_ACQUIRE)) {
         debug("%s: %s (%d) terminated during launch\n", __FUNCTION__, process->name, process->pid);
         window_manager_remove_lost_front_switched_event(&g_window_manager, process->pid);
         return;
     }
 
-    if (!__atomic_load_n(&process->ns_application, __ATOMIC_RELAXED)) {
+    if (!__atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE)) {
         debug("%s: %s (%d) missing ns_application. fetching..\n", __FUNCTION__, process->name, process->pid);
         __atomic_store_n(&process->ns_application, workspace_application_create_running_ns_application(process), __ATOMIC_RELEASE);
 
-        if (!__atomic_load_n(&process->ns_application, __ATOMIC_RELAXED)) {
+        if (!__atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE)) {
             debug("%s: %s (%d) unable to fetch ns_application..\n", __FUNCTION__, process->name, process->pid);
 
             __block ProcessSerialNumber psn = process->psn;
@@ -98,7 +98,7 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
 
         if (workspace_application_is_finished_launching(process)) {
             @try {
-                NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+                NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
                 if (application && [application observationInfo]) {
                     [application removeObserver:g_workspace_context forKeyPath:@"finishedLaunching" context:process];
                 }
@@ -117,7 +117,7 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
 
         if (workspace_application_is_observable(process)) {
             @try {
-                NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_RELAXED);
+                NSRunningApplication *application = __atomic_load_n(&process->ns_application, __ATOMIC_ACQUIRE);
                 if (application && [application observationInfo]) {
                     [application removeObserver:g_workspace_context forKeyPath:@"activationPolicy" context:process];
                 }
@@ -262,7 +262,7 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
     for (int i = 0; i < window_count; ++i) {
         struct window *window = window_list[i];
 
-        if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, NULL)) {
+        if (!window_invalidate(window)) {
             window->application = NULL;
             continue;
         }
@@ -341,14 +341,14 @@ static EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
     if (g_space_manager.skip_window_focus_animation) {
         uint64_t psn_sid = process_manager_active_space_for_psn(application->connection);
 
-        uint64_t last_cmd_tab_time = __atomic_load_n(&__last_cmd_tab_time, __ATOMIC_RELAXED);
-        float dt = ((float) read_os_timer() - last_cmd_tab_time) * (1000.0f / (float)read_os_freq());
+        uint64_t last_cmd_tab_time = __atomic_load_n(&__last_cmd_tab_time, __ATOMIC_ACQUIRE);
+        float dt = elapsed_ms_since(last_cmd_tab_time, read_os_timer());
         if (dt > 1500.0f) {
             CFTypeRef dummy = NULL;
             AXUIElementCopyAttributeValue(application->ref, CFSTR("__fence"), &dummy);
         }
 
-        if (__atomic_load_n(&__pending_window_focus, __ATOMIC_RELAXED) == false) {
+        if (__atomic_load_n(&__pending_window_focus, __ATOMIC_ACQUIRE) == false) {
             if (psn_sid && !space_is_visible(psn_sid)) {
                 SLSSpaceSetFrontPSN(g_connection, psn_sid, process->psn);
                 space_manager_focus_space_using_gesture(space_display_id(psn_sid), psn_sid);
@@ -608,7 +608,7 @@ static EVENT_HANDLER(WINDOW_FOCUSED)
         return;
     }
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
         return;
     }
@@ -642,7 +642,7 @@ static EVENT_HANDLER(WINDOW_MOVED)
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
     if (!window) return;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
         return;
     }
@@ -692,7 +692,7 @@ static EVENT_HANDLER(WINDOW_RESIZED)
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
     if (!window) return;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
         return;
     }
@@ -793,7 +793,7 @@ static EVENT_HANDLER(WINDOW_MINIMISED)
 {
     struct window *window = context;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window->id);
         return;
     }
@@ -836,7 +836,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMISED)
 {
     struct window *window = context;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window->id);
         window_manager_remove_lost_focused_event(&g_window_manager, window->id);
         return;
@@ -889,7 +889,7 @@ static EVENT_HANDLER(WINDOW_TITLE_CHANGED)
     struct window *window = window_manager_find_window(&g_window_manager, window_id);
     if (!window) return;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, window_id);
         return;
     }
@@ -911,7 +911,7 @@ static EVENT_HANDLER(SLS_WINDOW_DESTROYED)
     struct window *window = window_manager_find_window(&g_window_manager, wid);
     if (!window) return;
 
-    if (!__sync_bool_compare_and_swap(&window->id_ptr, &window->id, &window->id)) {
+    if (!window_is_valid(window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, wid);
         return;
     }
@@ -1128,7 +1128,7 @@ static EVENT_HANDLER(MOUSE_UP)
     if (mission_control_is_active()) goto out;
     if (!g_mouse_state.window)       goto res;
 
-    if (!__sync_bool_compare_and_swap(&g_mouse_state.window->id_ptr, &g_mouse_state.window->id, &g_mouse_state.window->id)) {
+    if (!window_is_valid(g_mouse_state.window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, g_mouse_state.window->id);
         goto err;
     }
@@ -1203,7 +1203,7 @@ static EVENT_HANDLER(MOUSE_DRAGGED)
     if (mission_control_is_active()) goto out;
     if (!g_mouse_state.window)       goto out;
 
-    if (!__sync_bool_compare_and_swap(&g_mouse_state.window->id_ptr, &g_mouse_state.window->id, &g_mouse_state.window->id)) {
+    if (!window_is_valid(g_mouse_state.window)) {
         debug("%s: %d has been marked invalid by the system, ignoring event..\n", __FUNCTION__, g_mouse_state.window->id);
         g_mouse_state.window = NULL;
         g_mouse_state.current_action = MOUSE_MODE_NONE;
@@ -1227,7 +1227,7 @@ static EVENT_HANDLER(MOUSE_DRAGGED)
         window_manager_move_window(g_mouse_state.window, new_point.x, new_point.y);
     } else if (g_mouse_state.current_action == MOUSE_MODE_RESIZE) {
         uint64_t event_time = read_os_timer();
-        float dt = ((float) event_time - g_mouse_state.last_moved_time) * (1000.0f / (float)read_os_freq());
+        float dt = elapsed_ms_since(g_mouse_state.last_moved_time, event_time);
         if (dt < 67.67f) goto out;
 
         int dx = point.x - g_mouse_state.down_location.x;
@@ -1249,9 +1249,9 @@ static EVENT_HANDLER(MOUSE_MOVED)
     if (mission_control_is_active())               goto out;
     if (g_mouse_state.ffm_window_id)               goto out;
 
-    if (__atomic_load_n(&__pending_gesture, __ATOMIC_RELAXED)) goto out;
-    uint64_t last_gesture_time = __atomic_load_n(&__last_gesture_time, __ATOMIC_RELAXED);
-    float dt = ((float) read_os_timer() - last_gesture_time) * (1000.0f / (float)read_os_freq());
+    if (__atomic_load_n(&__pending_gesture, __ATOMIC_ACQUIRE)) goto out;
+    uint64_t last_gesture_time = __atomic_load_n(&__last_gesture_time, __ATOMIC_ACQUIRE);
+    float dt = elapsed_ms_since(last_gesture_time, read_os_timer());
     if (dt < 1250.0f) goto out;
 
     CGPoint point = CGEventGetLocation(context);
@@ -1549,14 +1549,13 @@ static void *event_loop_run(void *context)
         for (;;) {
             profile_begin();
 
-            do {
-                head = __atomic_load_n(&event_loop->head, __ATOMIC_RELAXED);
-                next = __atomic_load_n(&head->next, __ATOMIC_RELAXED);
-                if (!next) goto empty;
-            } while (!__sync_bool_compare_and_swap(&event_loop->head, head, next));
+            head = event_loop->head;
+            next = __atomic_load_n(&head->next, __ATOMIC_ACQUIRE);
+            if (!next) goto empty;
+            event_loop->head = next;
 
-            switch (__atomic_load_n(&next->type, __ATOMIC_RELAXED)) {
-#define EVENT_TYPE_ENTRY(value) case value: EVENT_HANDLER_##value(__atomic_load_n(&next->context, __ATOMIC_RELAXED), __atomic_load_n(&next->param1, __ATOMIC_RELAXED)); break;
+            switch (next->type) {
+#define EVENT_TYPE_ENTRY(value) case value: EVENT_HANDLER_##value(next->context, next->param1); break;
                 EVENT_TYPE_LIST
 #undef EVENT_TYPE_ENTRY
             }
@@ -1569,7 +1568,7 @@ static void *event_loop_run(void *context)
 
 empty:
         [pool drain];
-        sem_wait(event_loop->semaphore);
+        dispatch_semaphore_wait(event_loop->semaphore, DISPATCH_TIME_FOREVER);
     }
 
     return NULL;
@@ -1577,39 +1576,47 @@ empty:
 
 void event_loop_post(struct event_loop *event_loop, enum event_type type, void *context, int param1)
 {
-    bool success;
     struct event *tail, *new_tail;
 
     new_tail = memory_pool_push(&event_loop->pool, sizeof(struct event));
-    __atomic_store_n(&new_tail->type, type, __ATOMIC_RELEASE);
-    __atomic_store_n(&new_tail->param1, param1, __ATOMIC_RELEASE);
-    __atomic_store_n(&new_tail->context, context, __ATOMIC_RELEASE);
-    __atomic_store_n(&new_tail->next, NULL, __ATOMIC_RELEASE);
-    __asm__ __volatile__ ("" ::: "memory");
+    new_tail->type = type;
+    new_tail->param1 = param1;
+    new_tail->context = context;
+    new_tail->next = NULL;
 
-    do {
-        tail = __atomic_load_n(&event_loop->tail, __ATOMIC_RELAXED);
-        success = __sync_bool_compare_and_swap(&tail->next, NULL, new_tail);
-    } while (!success);
-    __sync_bool_compare_and_swap(&event_loop->tail, tail, new_tail);
+    for (;;) {
+        tail = __atomic_load_n(&event_loop->tail, __ATOMIC_ACQUIRE);
+        struct event *expected = NULL;
+        if (__atomic_compare_exchange_n(&tail->next, &expected, new_tail, false, __ATOMIC_RELEASE, __ATOMIC_RELAXED)) {
+            break;
+        }
+        if (expected) {
+            __atomic_compare_exchange_n(&event_loop->tail, &tail, expected, false, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+        }
+    }
+    __atomic_compare_exchange_n(&event_loop->tail, &tail, new_tail, false, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
 
-    sem_post(event_loop->semaphore);
+    dispatch_semaphore_signal(event_loop->semaphore);
 }
 
 bool event_loop_begin(struct event_loop *event_loop)
 {
     if (!memory_pool_init(&event_loop->pool, KILOBYTES(512))) return false;
 
-    event_loop->semaphore = sem_open("yabi_event_loop_semaphore", O_CREAT, 0600, 0);
-    sem_unlink("yabi_event_loop_semaphore");
-    if (event_loop->semaphore == SEM_FAILED) return false;
+    event_loop->semaphore = dispatch_semaphore_create(0);
+    if (!event_loop->semaphore) return false;
 
     event_loop->head = memory_pool_push(&event_loop->pool, sizeof(struct event));
     event_loop->head->next = NULL;
     event_loop->tail = event_loop->head;
 
     event_loop->is_running = true;
-    pthread_create(&event_loop->thread, NULL, &event_loop_run, event_loop);
+
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_set_qos_class_np(&attr, QOS_CLASS_USER_INTERACTIVE, 0);
+    pthread_create(&event_loop->thread, &attr, &event_loop_run, event_loop);
+    pthread_attr_destroy(&attr);
 
     return true;
 }

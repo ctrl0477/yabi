@@ -104,7 +104,7 @@ void event_signal_push(enum signal_type type, void *context)
     uint64_t arg_size = 128;
     uint64_t size = sizeof(struct event_signal);
 
-    uint64_t used = __sync_fetch_and_add(&g_signal_storage.used, size);
+    uint64_t used = __atomic_fetch_add(&g_signal_storage.used, size, __ATOMIC_RELAXED);
     struct event_signal *es = g_signal_storage.memory + used;
 
     es->type         = type;

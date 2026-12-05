@@ -25,7 +25,7 @@ static MOUSE_HANDLER(mouse_handler)
     switch (type) {
     case kCGEventTapDisabledByTimeout:
     case kCGEventTapDisabledByUserInput: {
-        CFMachPortRef handle = __atomic_load_n(&mouse_state->handle, __ATOMIC_RELAXED);
+        CFMachPortRef handle = __atomic_load_n(&mouse_state->handle, __ATOMIC_ACQUIRE);
         if (handle) CGEventTapEnable(handle, true);
     } break;
     case kCGEventLeftMouseDown:
@@ -61,6 +61,8 @@ static MOUSE_HANDLER(mouse_handler)
         event_loop_post(&g_event_loop, MOUSE_DRAGGED, (void *) CFRetain(event), 0);
     } break;
     case kCGEventMouseMoved: {
+        if (__atomic_load_n(&__pending_gesture, __ATOMIC_ACQUIRE)) return event;
+
         uint8_t mod = mouse_mod_from_cgflags(CGEventGetFlags(event));
         if (mod == mouse_state->modifier) return event;
 

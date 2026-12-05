@@ -55,7 +55,7 @@ static void *ts_buf__grow_f(const void *buf, int new_len, int elem_size)
     int new_size = offsetof(struct ts_buf_hdr, buf) + new_cap*elem_size;
 
     if (buf) {
-        __sync_fetch_and_add(&g_temp_storage.used, new_size);
+        __atomic_fetch_add(&g_temp_storage.used, new_size, __ATOMIC_RELAXED);
         new_hdr = ts_buf__hdr(buf);
     } else {
         new_hdr = ts_alloc_aligned(8, new_size);
