@@ -30,7 +30,7 @@ static bool event_signal_filter(struct event_signal *es, struct signal *signal)
     } break;
     case SIGNAL_WINDOW_CREATED:
     case SIGNAL_WINDOW_FOCUSED:
-    case SIGNAL_WINDOW_DEMINIMIZED: {
+    case SIGNAL_WINDOW_DEMINIMISED: {
         int regex_match_app = signal->app_regex_exclude ? REGEX_MATCH_YES : REGEX_MATCH_NO;
         bool app_no_match = regex_match(signal->app_regex_valid, &signal->app_regex, es->app) == regex_match_app;
 
@@ -41,7 +41,7 @@ static bool event_signal_filter(struct event_signal *es, struct signal *signal)
     } break;
     case SIGNAL_WINDOW_MOVED:
     case SIGNAL_WINDOW_RESIZED:
-    case SIGNAL_WINDOW_MINIMIZED:
+    case SIGNAL_WINDOW_MINIMISED:
     case SIGNAL_WINDOW_TITLE_CHANGED: {
         int regex_match_app = signal->app_regex_exclude ? REGEX_MATCH_YES : REGEX_MATCH_NO;
         bool app_no_match = regex_match(signal->app_regex_valid, &signal->app_regex, es->app) == regex_match_app;
@@ -185,7 +185,7 @@ void event_signal_push(enum signal_type type, void *context)
     } break;
     case SIGNAL_WINDOW_CREATED:
     case SIGNAL_WINDOW_FOCUSED:
-    case SIGNAL_WINDOW_DEMINIMIZED: {
+    case SIGNAL_WINDOW_DEMINIMISED: {
         struct window *window = context;
 
         es->arg_name[0]  = ts_alloc_unaligned(arg_size);
@@ -211,7 +211,7 @@ void event_signal_push(enum signal_type type, void *context)
     } break;
     case SIGNAL_WINDOW_MOVED:
     case SIGNAL_WINDOW_RESIZED:
-    case SIGNAL_WINDOW_MINIMIZED:
+    case SIGNAL_WINDOW_MINIMISED:
     case SIGNAL_WINDOW_TITLE_CHANGED: {
         struct window *window = context;
 
@@ -397,7 +397,7 @@ bool event_signal_remove(char *label)
     return false;
 }
 
-static void event_signal_serialize(FILE *rsp, struct signal *signal, enum signal_type type, int index)
+static void event_signal_serialise(FILE *rsp, struct signal *signal, enum signal_type type, int index)
 {
     TIME_FUNCTION;
 
@@ -443,7 +443,7 @@ void event_signal_list(FILE *rsp)
         }
 
         for (int j = 0; j < count; ++j) {
-            event_signal_serialize(rsp, &g_signal_event[i][j], i, signal_index);
+            event_signal_serialise(rsp, &g_signal_event[i][j], i, signal_index);
             if (j < buf_len(g_signal_event[i]) - 1) fprintf(rsp, ",");
             ++signal_index;
         }

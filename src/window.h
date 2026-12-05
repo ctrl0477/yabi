@@ -3,29 +3,29 @@
 
 const CFStringRef kAXFullscreenAttribute = CFSTR("AXFullScreen");
 
-#define AX_WINDOW_MINIMIZED_INDEX      0
-#define AX_WINDOW_DEMINIMIZED_INDEX    1
+#define AX_WINDOW_MINIMISED_INDEX      0
+#define AX_WINDOW_DEMINIMISED_INDEX    1
 #define AX_WINDOW_DESTROYED_INDEX      2
 
 #define AX_WINDOW_DESTROYED      (1 << AX_WINDOW_DESTROYED_INDEX)
-#define AX_WINDOW_MINIMIZED      (1 << AX_WINDOW_MINIMIZED_INDEX)
-#define AX_WINDOW_DEMINIMIZED    (1 << AX_WINDOW_DEMINIMIZED_INDEX)
+#define AX_WINDOW_MINIMISED      (1 << AX_WINDOW_MINIMISED_INDEX)
+#define AX_WINDOW_DEMINIMISED    (1 << AX_WINDOW_DEMINIMISED_INDEX)
 #define AX_WINDOW_ALL            (AX_WINDOW_DESTROYED |\
-                                  AX_WINDOW_MINIMIZED |\
-                                  AX_WINDOW_DEMINIMIZED)
+                                  AX_WINDOW_MINIMISED |\
+                                  AX_WINDOW_DEMINIMISED)
 
 static const char *ax_window_notification_str[] =
 {
     [AX_WINDOW_DESTROYED_INDEX]      = "kAXUIElementDestroyedNotification",
-    [AX_WINDOW_MINIMIZED_INDEX]      = "kAXWindowMiniaturizedNotification",
-    [AX_WINDOW_DEMINIMIZED_INDEX]    = "kAXWindowDeminiaturizedNotification"
+    [AX_WINDOW_MINIMISED_INDEX]      = "kAXWindowMiniaturizedNotification",
+    [AX_WINDOW_DEMINIMISED_INDEX]    = "kAXWindowDeminiaturizedNotification"
 };
 
 static CFStringRef ax_window_notification[] =
 {
     [AX_WINDOW_DESTROYED_INDEX]      = kAXUIElementDestroyedNotification,
-    [AX_WINDOW_MINIMIZED_INDEX]      = kAXWindowMiniaturizedNotification,
-    [AX_WINDOW_DEMINIMIZED_INDEX]    = kAXWindowDeminiaturizedNotification
+    [AX_WINDOW_MINIMISED_INDEX]      = kAXWindowMiniaturizedNotification,
+    [AX_WINDOW_DEMINIMISED_INDEX]    = kAXWindowDeminiaturizedNotification
 };
 
 #define WINDOW_PROPERTY_LIST \
@@ -57,7 +57,7 @@ static CFStringRef ax_window_notification[] =
     WINDOW_PROPERTY_ENTRY("has-ax-reference",     WINDOW_PROPERTY_HAS_AX_REFERENCE,    0x002000000) \
     WINDOW_PROPERTY_ENTRY("is-native-fullscreen", WINDOW_PROPERTY_IS_FULLSCREEN,       0x004000000) \
     WINDOW_PROPERTY_ENTRY("is-visible",           WINDOW_PROPERTY_IS_VISIBLE,          0x008000000) \
-    WINDOW_PROPERTY_ENTRY("is-minimized",         WINDOW_PROPERTY_IS_MINIMIZED,        0x010000000) \
+    WINDOW_PROPERTY_ENTRY("is-minimized",         WINDOW_PROPERTY_IS_MINIMISED,        0x010000000) \
     WINDOW_PROPERTY_ENTRY("is-hidden",            WINDOW_PROPERTY_IS_HIDDEN,           0x020000000) \
     WINDOW_PROPERTY_ENTRY("is-floating",          WINDOW_PROPERTY_IS_FLOATING,         0x040000000) \
     WINDOW_PROPERTY_ENTRY("is-sticky",            WINDOW_PROPERTY_IS_STICKY,           0x080000000) \
@@ -109,7 +109,7 @@ enum window_flag
 {
     WINDOW_SHADOW     = 0x01,
     WINDOW_FULLSCREEN = 0x02,
-    WINDOW_MINIMIZE   = 0x04,
+    WINDOW_MINIMISE   = 0x04,
     WINDOW_FLOAT      = 0x08,
     WINDOW_STICKY     = 0x10,
     WINDOW_WINDOWED   = 0x20,
@@ -137,8 +137,8 @@ CFStringRef window_display_uuid(uint32_t wid);
 uint32_t window_display_id(uint32_t wid);
 uint64_t window_space(uint32_t wid);
 uint64_t *window_space_list(uint32_t wid, int *count);
-void window_unknown_serialize(FILE *rsp, uint32_t wid, uint64_t flags);
-void window_serialize(FILE *rsp, struct window *window, uint64_t flags);
+void window_unknown_serialise(FILE *rsp, uint32_t wid, uint64_t flags);
+void window_serialise(FILE *rsp, struct window *window, uint64_t flags);
 char *window_property_title_ts(uint32_t wid);
 char *window_title_ts(struct window *window);
 CFStringRef window_title(struct window *window);
@@ -161,7 +161,7 @@ bool window_ax_can_move(struct window *window);
 bool window_can_move(struct window *window);
 bool window_ax_can_resize(struct window *window);
 bool window_can_resize(struct window *window);
-bool window_can_minimize(struct window *window);
+bool window_can_minimise(struct window *window);
 bool window_is_undersized(struct window *window);
 bool window_is_fullscreen(struct window *window);
 bool window_is_real(struct window *window);

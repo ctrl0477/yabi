@@ -7,7 +7,7 @@
 
 #ifdef __arm64__
 #include <ptrauth.h>
-kern_return_t (*_thread_convert_thread_state)(thread_act_t thread, int direction, thread_state_flavor_t flavor, thread_state_t in_state, mach_msg_type_number_t in_stateCnt, thread_state_t out_state, mach_msg_type_number_t *out_stateCnt);
+kern_return_t (*_thread_convert_thread_state)(thread_act_t thread, int direction, thread_state_flavor_t flavour, thread_state_t in_state, mach_msg_type_number_t in_stateCnt, thread_state_t out_state, mach_msg_type_number_t *out_stateCnt);
 #endif
 
 static char *payload_path = "/Library/ScriptingAdditions/yabai.osax/Contents/Resources/payload.bundle/Contents/MacOS/payload";
@@ -187,13 +187,13 @@ int main(int argc, char **argv)
 
 #ifdef __x86_64__
     x86_thread_state64_t thread_state = {};
-    thread_state_flavor_t thread_flavor = x86_THREAD_STATE64;
-    mach_msg_type_number_t thread_flavor_count = x86_THREAD_STATE64_COUNT;
+    thread_state_flavor_t thread_flavour = x86_THREAD_STATE64;
+    mach_msg_type_number_t thread_flavour_count = x86_THREAD_STATE64_COUNT;
 
     thread_state.__rip = (uint64_t) code;
     thread_state.__rsp = (uint64_t) stack + (stack_size / 2);
 
-    kern_return_t error = thread_create_running(task, thread_flavor, (thread_state_t)&thread_state, thread_flavor_count, &thread);
+    kern_return_t error = thread_create_running(task, thread_flavour, (thread_state_t)&thread_state, thread_flavour_count, &thread);
     if (error != KERN_SUCCESS) {
         fprintf(stderr, "could not spawn remote thread: %s\n", mach_error_string(error));
         return 1;
@@ -211,8 +211,8 @@ int main(int argc, char **argv)
     }
 
     arm_thread_state64_t thread_state = {}, machine_thread_state = {};
-    thread_state_flavor_t thread_flavor = ARM_THREAD_STATE64;
-    mach_msg_type_number_t thread_flavor_count = ARM_THREAD_STATE64_COUNT, machine_thread_flavor_count = ARM_THREAD_STATE64_COUNT;
+    thread_state_flavor_t thread_flavour = ARM_THREAD_STATE64;
+    mach_msg_type_number_t thread_flavour_count = ARM_THREAD_STATE64_COUNT, machine_thread_flavour_count = ARM_THREAD_STATE64_COUNT;
 
     __darwin_arm_thread_state64_set_pc_fptr(thread_state, ptrauth_sign_unauthenticated((void *) code, ptrauth_key_asia, 0));
     __darwin_arm_thread_state64_set_sp(thread_state, stack + (stack_size / 2));
@@ -223,7 +223,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    error = _thread_convert_thread_state(thread, 2, thread_flavor, (thread_state_t) &thread_state, thread_flavor_count, (thread_state_t) &machine_thread_state, &machine_thread_flavor_count);
+    error = _thread_convert_thread_state(thread, 2, thread_flavour, (thread_state_t) &thread_state, thread_flavour_count, (thread_state_t) &machine_thread_state, &machine_thread_flavour_count);
     if (error != KERN_SUCCESS) {
         fprintf(stderr, "could not convert thread state: %s\n", mach_error_string(error));
         return 1;
@@ -233,13 +233,13 @@ int main(int argc, char **argv)
     if ((os_version.majorVersion == 14 && os_version.minorVersion >= 4) ||
         (os_version.majorVersion >= 15)) {
         thread_terminate(thread);
-        error = thread_create_running(task, thread_flavor, (thread_state_t)&machine_thread_state, machine_thread_flavor_count, &thread);
+        error = thread_create_running(task, thread_flavour, (thread_state_t)&machine_thread_state, machine_thread_flavour_count, &thread);
         if (error != KERN_SUCCESS) {
             fprintf(stderr, "could not spawn remote thread: %s\n", mach_error_string(error));
             return 1;
         }
     } else {
-        error = thread_set_state(thread, thread_flavor, (thread_state_t)&machine_thread_state, machine_thread_flavor_count);
+        error = thread_set_state(thread, thread_flavour, (thread_state_t)&machine_thread_state, machine_thread_flavour_count);
         if (error != KERN_SUCCESS) {
             fprintf(stderr, "could not set thread state: %s\n", mach_error_string(error));
             return 1;
@@ -256,7 +256,7 @@ int main(int argc, char **argv)
     usleep(10000);
 
     for (int i = 0; i < 10; ++i) {
-        kern_return_t error = thread_get_state(thread, thread_flavor, (thread_state_t)&thread_state, &thread_flavor_count);
+        kern_return_t error = thread_get_state(thread, thread_flavour, (thread_state_t)&thread_state, &thread_flavour_count);
 
         if (error != KERN_SUCCESS) {
             result = 1;

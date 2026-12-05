@@ -64,7 +64,7 @@ static inline bool rule_effects_check_flag(struct rule_effects *e, enum rule_eff
 static inline void rule_effects_clear_flag(struct rule_effects *e, enum rule_effects_flag x) { e->flags &= ~x; }
 static inline void rule_effects_set_flag(struct rule_effects *e, enum rule_effects_flag x) { e->flags |= x; }
 
-void rule_serialize(FILE *rsp, struct rule *rule, int index);
+void rule_serialise(FILE *rsp, struct rule *rule, int index);
 void rule_combine_effects(struct rule_effects *rule_effects, struct rule_effects *result);
 void rule_reapply_all(void);
 bool rule_reapply_by_index(int index);

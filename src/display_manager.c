@@ -12,7 +12,7 @@ bool display_manager_query_displays(FILE *rsp, uint64_t flags)
 
     fprintf(rsp, "[");
     for (int i = 0; i < count; ++i) {
-        display_serialize(rsp, display_list[i], flags);
+        display_serialise(rsp, display_list[i], flags);
         fprintf(rsp, "%c", i < count - 1 ? ',' : ']');
     }
     fprintf(rsp, "\n");
@@ -144,17 +144,17 @@ static CFComparisonResult display_manager_coordinate_comparator(CFTypeRef a, CFT
     uint32_t a_did = display_id(a);
     uint32_t b_did = display_id(b);
 
-    CGPoint a_center = display_center(a_did);
-    CGPoint b_center = display_center(b_did);
+    CGPoint a_centre = display_centre(a_did);
+    CGPoint b_centre = display_centre(b_did);
 
-    float a_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? a_center.y : a_center.x;
-    float b_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? b_center.y : b_center.x;
+    float a_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? a_centre.y : a_centre.x;
+    float b_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? b_centre.y : b_centre.x;
 
     if (a_coord < b_coord) return kCFCompareLessThan;
     if (a_coord > b_coord) return kCFCompareGreaterThan;
 
-    a_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? a_center.x : a_center.y;
-    b_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? b_center.x : b_center.y;
+    a_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? a_centre.x : a_centre.y;
+    b_coord = axis == DISPLAY_ARRANGEMENT_ORDER_Y ? b_centre.x : b_centre.y;
 
     if (a_coord < b_coord) return kCFCompareLessThan;
     if (a_coord > b_coord) return kCFCompareGreaterThan;
@@ -468,10 +468,10 @@ void display_manager_focus_display(uint32_t did, uint64_t sid)
     struct window *window = window_manager_find_window_on_space_by_rank_filtering_window(&g_window_manager, sid, 1, 0);
     if (window) {
         window_manager_focus_window_with_raise(&window->application->psn, window->id, window->ref);
-        window_manager_center_mouse(&g_window_manager, window);
+        window_manager_centre_mouse(&g_window_manager, window);
         display_manager_set_active_display_id(did);
     } else {
-        CGPoint point = display_center(did);
+        CGPoint point = display_centre(did);
         CGWarpMouseCursorPosition(point);
         display_manager_set_active_display_id(did);
 

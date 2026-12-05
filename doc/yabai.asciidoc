@@ -149,13 +149,13 @@ Global Settings
     The menubar will automatically become fully opaque upon entering a native-fullscreen space, and adjusted down afterwards.
 
 *mouse_follows_focus* ['<BOOL_SEL>']::
-    When focusing a window, put the mouse at its center.
+    When focusing a window, put the mouse at its centre.
 
 *focus_follows_mouse* ['autofocus|autoraise|off']::
     Automatically focus the window under the mouse.
 
 *display_arrangement_order* ['default|vertical|horizontal']::
-    Specify how displays are ordered (determined by center point). +
+    Specify how displays are ordered (determined by centre point). +
     'default': Native macOS ordering. +
     'vertical': Order by y-coordinate (followed by x-coordinate when equal). +
     'horizontal': Order by x-coordinate (followed by y-coordinate when equal).
@@ -211,7 +211,7 @@ Global Settings
     See https://easings.net for details.
 
 *insert_feedback_color* ['0xAARRGGBB']::
-    Color of the *window --insert* message and mouse_drag selection. +
+    Colour of the *window --insert* message and mouse_drag selection. +
     The purpose is to provide a visual preview of the new window frame.
 
 *split_ratio* ['<FLOAT_SEL>']::
@@ -227,7 +227,7 @@ Global Settings
     Action performed when pressing 'mouse_modifier' + 'button2'.
 
 *mouse_drop_action* ['swap|stack']::
-    Action performed when a bsp-managed window is dropped in the center of some other bsp-managed window.
+    Action performed when a bsp-managed window is dropped in the centre of some other bsp-managed window.
 
 Space Settings
 ^^^^^^^^^^^^^^
@@ -379,14 +379,14 @@ COMMAND
     Only works on windows that provide a close button in its titlebar.
 
 *--minimize* ['<WINDOW_SEL>']::
-    Minimize the given window. +
-    If none specified, minimize the selected window instead. +
-    Only works on windows that provide a minimize button in its titlebar.
+    Minimise the given window. +
+    If none specified, minimise the selected window instead. +
+    Only works on windows that provide a minimise button in its titlebar.
 
 *--deminimize* '<WINDOW_SEL>'::
-    Restore the given window if it is minimized. +
+    Restore the given window if it is minimised. +
     The window will only get focus if the owning application has focus. +
-    Note that you can also '--focus' a minimized window to restore it as the focused window.
+    Note that you can also '--focus' a minimised window to restore it as the focused window.
 
 *--display* '<DISPLAY_SEL>'::
     Send the selected window to the given display.
@@ -453,7 +453,7 @@ COMMAND
     A scratchpad window will automatically be treated as a (manage=off) floating window. +
     If the scratchpad is already taken by another window, this assignment will fail. +
     If the scratchpad is re-assigned, the previous identifier will become available. +
-    If no value is given, the window will seize to be a scratchpad window. +
+    If no value is given, the window will cease to be a scratchpad window. +
     The special value 'recover' can be used to forcefully bring all scratchpad windows to the front. +
     This can be useful if windows become inaccessible due to a restart or crash. +
     System Integrity Protection must be partially disabled.
@@ -668,7 +668,7 @@ ARGUMENT
     System Integrity Protection must be partially disabled.
 
 *mouse_follows_focus='<BOOL_SEL>'*::
-    When focusing the window, put the mouse at its center. Overrides the global *mouse_follows_focus* setting.
+    When focusing the window, put the mouse at its centre. Overrides the global *mouse_follows_focus* setting.
 
 *sub-layer='<LAYER>'*::
     Window is ordered within the given stacking sub-layer. +
@@ -812,12 +812,12 @@ EVENT
     Passes one argument: $YABAI_WINDOW_ID
 
 *window_minimized*::
-    Triggered when a window has been minimized. +
+    Triggered when a window has been minimised. +
     Eligible for *app*, *title* and *active* filter. +
     Passes one argument: $YABAI_WINDOW_ID
 
 *window_deminimized*::
-    Triggered when a window has been deminimized. +
+    Triggered when a window has been deminimised. +
     Eligible for *app* and *title* filter. +
     Passes one argument: $YABAI_WINDOW_ID
 
@@ -908,3 +908,7 @@ Author
 ------
 
 Åsmund Vikane <aasvi93 at gmail.com>
+
+'''
+
+_as per release v7.1.28_

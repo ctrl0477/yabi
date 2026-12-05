@@ -14,12 +14,12 @@ inline uint32_t space_display_id(uint64_t sid)
     return id;
 }
 
-uint32_t *space_window_list_for_connection(uint64_t *space_list, int space_count, int cid, int *count, bool include_minimized)
+uint32_t *space_window_list_for_connection(uint64_t *space_list, int space_count, int cid, int *count, bool include_minimised)
 {
     uint32_t *window_list = NULL;
     uint64_t set_tags = 0;
     uint64_t clear_tags = 0;
-    uint32_t options = include_minimized ? 0x7 : 0x2;
+    uint32_t options = include_minimised ? 0x7 : 0x2;
 
     CFArrayRef space_list_ref = cfarray_of_cfnumbers(space_list, sizeof(uint64_t), space_count, kCFNumberSInt64Type);
     CFArrayRef window_list_ref = SLSCopyWindowsWithOptionsAndTags(g_connection, cid, space_list_ref, options, &set_tags, &clear_tags);
@@ -41,7 +41,7 @@ uint32_t *space_window_list_for_connection(uint64_t *space_list, int space_count
         uint32_t wid = SLSWindowIteratorGetWindowID(iterator);
         int level = SLSWindowIteratorGetLevel(iterator);
 
-        if (include_minimized) {
+        if (include_minimised) {
             struct window *window = window_manager_find_window(&g_window_manager, wid);
             if (window) {
                 window_list[window_count++] = wid;
@@ -56,7 +56,7 @@ uint32_t *space_window_list_for_connection(uint64_t *space_list, int space_count
             }
         } else {
             struct window *window = window_manager_find_window(&g_window_manager, wid);
-            if (window && !window_check_flag(window, WINDOW_MINIMIZE)) {
+            if (window && !window_check_flag(window, WINDOW_MINIMISE)) {
                 window_list[window_count++] = wid;
             } else if (parent_wid == 0) {
                 if (level == 0 || level == 3 || level == 8) {
@@ -80,9 +80,9 @@ err:
     return window_list;
 }
 
-inline uint32_t *space_window_list(uint64_t sid, int *count, bool include_minimized)
+inline uint32_t *space_window_list(uint64_t sid, int *count, bool include_minimised)
 {
-    return space_window_list_for_connection(&sid, 1, 0, count, include_minimized);
+    return space_window_list_for_connection(&sid, 1, 0, count, include_minimised);
 }
 
 inline  bool space_is_user(uint64_t sid)

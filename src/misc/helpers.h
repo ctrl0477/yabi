@@ -159,7 +159,7 @@ static inline uint64_t read_os_freq(void)
     return 1000000000;
 }
 
-struct rgba_color
+struct rgba_colour
 {
     uint32_t p;
     float r;
@@ -235,14 +235,14 @@ static inline char *json_bool(bool value)
     return value ? "true" : "false";
 }
 
-static inline struct rgba_color rgba_color_from_hex(uint32_t color)
+static inline struct rgba_colour rgba_colour_from_hex(uint32_t colour)
 {
-    struct rgba_color result;
-    result.p = color;
-    result.r = ((color >> 0x10) & 0xff) / 255.0f;
-    result.g = ((color >> 0x08) & 0xff) / 255.0f;
-    result.b = ((color >> 0x00) & 0xff) / 255.0f;
-    result.a = ((color >> 0x18) & 0xff) / 255.0f;
+    struct rgba_colour result;
+    result.p = colour;
+    result.r = ((colour >> 0x10) & 0xff) / 255.0f;
+    result.g = ((colour >> 0x08) & 0xff) / 255.0f;
+    result.b = ((colour >> 0x00) & 0xff) / 255.0f;
+    result.a = ((colour >> 0x18) & 0xff) / 255.0f;
     return result;
 }
 
@@ -592,9 +592,9 @@ static CGImageRef cgimage_restore_alpha(CGImageRef image)
     int pitch     = width * 4;
     uint8_t *data = (uint8_t *) calloc(height * pitch, 1);
 
-    CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
-    CGContextRef context = CGBitmapContextCreate(data, width, height, 8, pitch, color_space, kCGBitmapByteOrder32Big | kCGImageAlphaPremultipliedLast);
-    CGColorSpaceRelease(color_space);
+    CGColorSpaceRef colour_space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(data, width, height, 8, pitch, colour_space, kCGBitmapByteOrder32Big | kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(colour_space);
     CGContextDrawImage(context, CGRectMake(0, 0, width, height), image);
 
 #ifdef __x86_64__
@@ -634,9 +634,9 @@ static CGImageRef cgimage_restore_alpha(CGImageRef image)
         __m128i sb = _mm_slli_epi32(_mm_cvtps_epi32(b), 16);
         __m128i sa = _mm_slli_epi32(_mm_cvtps_epi32(a), 24);
 
-        __m128i color = _mm_or_si128(_mm_or_si128(_mm_or_si128(sr, sg), sb), sa);
-        __m128i masked_color = _mm_or_si128(_mm_and_si128(mask, color), _mm_andnot_si128(mask, source));
-        _mm_storeu_si128((__m128i *) pixel, masked_color);
+        __m128i colour = _mm_or_si128(_mm_or_si128(_mm_or_si128(sr, sg), sb), sa);
+        __m128i masked_colour = _mm_or_si128(_mm_and_si128(mask, colour), _mm_andnot_si128(mask, source));
+        _mm_storeu_si128((__m128i *) pixel, masked_colour);
 #elif __arm64__
         int32x4_t source = vld1q_s32((int32_t *) pixel);
         float32x4_t r = vcvtq_f32_s32(vandq_s32(source, mask_ff));
@@ -660,9 +660,9 @@ static CGImageRef cgimage_restore_alpha(CGImageRef image)
         int32x4_t sb = vshlq_s32(vcvtnq_s32_f32(b), vdupq_n_s32(16));
         int32x4_t sa = vshlq_s32(vcvtnq_s32_f32(a), vdupq_n_s32(24));
 
-        int32x4_t color = vorrq_s32(vorrq_s32(vorrq_s32(sr, sg), sb), sa);
-        int32x4_t masked_color = vorrq_s32(vandq_s32(color, mask), vbicq_s32(source, mask));
-        vst1q_s32((int32_t *) pixel, masked_color);
+        int32x4_t colour = vorrq_s32(vorrq_s32(vorrq_s32(sr, sg), sb), sa);
+        int32x4_t masked_colour = vorrq_s32(vandq_s32(colour, mask), vbicq_s32(source, mask));
+        vst1q_s32((int32_t *) pixel, masked_colour);
 #endif
         pixel += 4;
     }

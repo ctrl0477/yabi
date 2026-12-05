@@ -76,7 +76,7 @@
 #include "space_manager.h"
 #include "window_manager.h"
 #include "mouse_handler.h"
-#include "event_serialize.h"
+#include "event_serialise.h"
 
 #include "sa.m"
 #include "mission_control.c"
@@ -92,7 +92,7 @@
 #include "process_manager.c"
 #include "application.c"
 #include "display_manager.c"
-#include "event_serialize.c"
+#include "event_serialise.c"
 #include "space_manager.c"
 #include "window_manager.c"
 #include "mouse_handler.c"

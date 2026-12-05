@@ -11,7 +11,7 @@ static NSImage *g_notify_img;
 @end
 
 @implementation NotifyDelegate
-- (BOOL)userNotificationCenter:(NSUserNotificationCenter *)center shouldPresentNotification:(NSUserNotification *)notification
+- (BOOL)userNotificationCenter:(NSUserNotificationCenter *)centre shouldPresentNotification:(NSUserNotification *)notification
 {
   return YES;
 }

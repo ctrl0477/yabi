@@ -138,7 +138,7 @@
 # toggle window split type
 # alt - e : yabai -m window --toggle split
 
-# float / unfloat window and center on screen
+# float / unfloat window and centre on screen
 # alt - t : yabai -m window --toggle float --grid 4:4:1:1:2:2
 
 # toggle sticky(+float), picture-in-picture

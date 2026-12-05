@@ -18,7 +18,7 @@ bool space_manager_query_space(FILE *rsp, uint64_t sid, uint64_t flags)
     struct view *view = space_manager_query_view(&g_space_manager, sid);
     if (!view) return false;
 
-    view_serialize(rsp, view, flags);
+    view_serialise(rsp, view, flags);
     fprintf(rsp, "\n");
     return true;
 }
@@ -36,7 +36,7 @@ bool space_manager_query_spaces_for_window(FILE *rsp, struct window *window, uin
         struct view *view = space_manager_query_view(&g_space_manager, space_list[i]);
         if (!view) continue;
 
-        view_serialize(rsp, view, flags);
+        view_serialise(rsp, view, flags);
         fprintf(rsp, "%c", i < space_count - 1 ? ',' : ']');
     }
     fprintf(rsp, "\n");
@@ -57,7 +57,7 @@ bool space_manager_query_spaces_for_display(FILE *rsp, uint32_t did, uint64_t fl
         struct view *view = space_manager_query_view(&g_space_manager, space_list[i]);
         if (!view) continue;
 
-        view_serialize(rsp, view, flags);
+        view_serialise(rsp, view, flags);
         fprintf(rsp, "%c", i < space_count - 1 ? ',' : ']');
     }
     fprintf(rsp, "\n");
@@ -83,7 +83,7 @@ bool space_manager_query_spaces_for_displays(FILE *rsp, uint64_t flags)
             struct view *view = space_manager_query_view(&g_space_manager, space_list[j]);
             if (!view) continue;
 
-            view_serialize(rsp, view, flags);
+            view_serialise(rsp, view, flags);
             if (j < space_count - 1) fprintf(rsp, ",");
         }
 
@@ -417,12 +417,12 @@ bool space_manager_mirror_space(struct space_manager *sm, uint64_t sid, enum win
     return true;
 }
 
-bool space_manager_equalize_space(struct space_manager *sm, uint64_t sid, uint32_t axis_flag)
+bool space_manager_equalise_space(struct space_manager *sm, uint64_t sid, uint32_t axis_flag)
 {
     struct view *view = space_manager_find_view(sm, sid);
     if (view->layout != VIEW_BSP) return false;
 
-    window_node_equalize(view->root, axis_flag);
+    window_node_equalise(view->root, axis_flag);
     view_update(view);
     view_flush(view);
 
@@ -944,11 +944,11 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
         return true;
     }
 
-    if (!__sync_bool_compare_and_swap(&__pending_synthesized_gesture, false, true)) {
+    if (!__sync_bool_compare_and_swap(&__pending_synthesised_gesture, false, true)) {
         return false;
     }
 
-    CGPoint point = display_center(new_did);
+    CGPoint point = display_centre(new_did);
     uint32_t cur_did = display_manager_cursor_display_id();
 
     bool focus_display = cur_did != new_did;
@@ -956,7 +956,7 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
 
     //
     // NOTE(asmvik): MacOS does not have an API that allows for space activation.
-    // However, we can synthesize a sequence of high velocity gestures to skip the
+    // However, we can synthesise a sequence of high velocity gestures to skip the
     // animation instead.
     //
     // :Attribution
@@ -1008,13 +1008,13 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
             }
         }
         if (!posted) {
-            __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
+            __atomic_store_n(&__pending_synthesised_gesture, false, __ATOMIC_RELEASE);
             return false;
         }
     } else {
         CGEventRef event_dock_control = CGEventCreate(NULL);
         if (!event_dock_control) {
-            __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
+            __atomic_store_n(&__pending_synthesised_gesture, false, __ATOMIC_RELEASE);
             return false;
         }
 

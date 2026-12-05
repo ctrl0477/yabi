@@ -20,3 +20,7 @@ Before contributing to this repository, ensure you have the following skills:
 ## Releases
 
 - When asked to create a new release or release candidate, publish it on GitHub and update the Homebrew tap.
+
+---
+
+*as per release v7.1.28*

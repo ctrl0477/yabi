@@ -26,15 +26,15 @@ void insert_feedback_show(struct window_node *node)
         node->feedback_window.context = SLWindowContextCreate(g_connection, node->feedback_window.id, 0);
         CGContextSetLineWidth(node->feedback_window.context, INSERT_FEEDBACK_WIDTH);
         CGContextSetRGBFillColor(node->feedback_window.context,
-                                   g_window_manager.insert_feedback_color.r,
-                                   g_window_manager.insert_feedback_color.g,
-                                   g_window_manager.insert_feedback_color.b,
-                                   g_window_manager.insert_feedback_color.a*0.25f);
+                                   g_window_manager.insert_feedback_colour.r,
+                                   g_window_manager.insert_feedback_colour.g,
+                                   g_window_manager.insert_feedback_colour.b,
+                                   g_window_manager.insert_feedback_colour.a*0.25f);
         CGContextSetRGBStrokeColor(node->feedback_window.context,
-                                   g_window_manager.insert_feedback_color.r,
-                                   g_window_manager.insert_feedback_color.g,
-                                   g_window_manager.insert_feedback_color.b,
-                                   g_window_manager.insert_feedback_color.a);
+                                   g_window_manager.insert_feedback_colour.r,
+                                   g_window_manager.insert_feedback_colour.g,
+                                   g_window_manager.insert_feedback_colour.b,
+                                   g_window_manager.insert_feedback_colour.a);
         SLSDisableUpdate(g_connection);
         CGContextClearRect(node->feedback_window.context, frame);
         CGContextFlush(node->feedback_window.context);
@@ -220,10 +220,10 @@ static inline bool window_node_is_right_child(struct window_node *node)
     return node->parent && node->parent->right == node;
 }
 
-static void window_node_equalize(struct window_node *node, uint32_t axis_flag)
+static void window_node_equalise(struct window_node *node, uint32_t axis_flag)
 {
-    if (node->left)  window_node_equalize(node->left, axis_flag);
-    if (node->right) window_node_equalize(node->right, axis_flag);
+    if (node->left)  window_node_equalise(node->left, axis_flag);
+    if (node->right) window_node_equalise(node->right, axis_flag);
 
     if ((axis_flag & SPLIT_Y) && node->split == SPLIT_Y) {
         node->ratio = g_space_manager.split_ratio;
@@ -857,7 +857,7 @@ void view_flush(struct view *view)
     }
 }
 
-void view_serialize(FILE *rsp, struct view *view, uint64_t flags)
+void view_serialise(FILE *rsp, struct view *view, uint64_t flags)
 {
     TIME_FUNCTION;
 

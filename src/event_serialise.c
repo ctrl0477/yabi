@@ -1,4 +1,4 @@
-#include "event_serialize.h"
+#include "event_serialise.h"
 
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreFoundation/CoreFoundation.h>
@@ -9,10 +9,10 @@
 #include <string.h>
 #include <sys/sysctl.h>
 
-// MARK: - CGEventData serialization format
+// MARK: - CGEventData serialisation format
 //
 // CGEventCreateData() / CGEventCreateFromData() use a private, big-endian
-// serialization format. On macOS 27, the Dock server no longer acts on the
+// serialisation format. On macOS 27, the Dock server no longer acts on the
 // public CGEvent fields for synthetic dock-swipe events; it requires the raw
 // IOHID event payload stored in field 4205.
 //
@@ -172,7 +172,7 @@ static bool iss_parse_event_data(const uint8_t *data, size_t length, ISSCGEventP
     return true;
 }
 
-static size_t iss_compute_serialized_length(const ISSCGEventParsedData *parsed, size_t new_payload_length) {
+static size_t iss_compute_serialised_length(const ISSCGEventParsedData *parsed, size_t new_payload_length) {
     size_t len = 4; // version
     bool has4205 = false;
     for (size_t i = 0; i < parsed->field_count; i++) {
@@ -189,11 +189,11 @@ static size_t iss_compute_serialized_length(const ISSCGEventParsedData *parsed, 
     return len;
 }
 
-static uint8_t *iss_serialize_event_data(const ISSCGEventParsedData *parsed,
+static uint8_t *iss_serialise_event_data(const ISSCGEventParsedData *parsed,
                                          const uint8_t *new_payload,
                                          size_t new_payload_length,
                                          size_t *out_length) {
-    size_t total_length = iss_compute_serialized_length(parsed, new_payload_length);
+    size_t total_length = iss_compute_serialised_length(parsed, new_payload_length);
     uint8_t *result = (uint8_t *)malloc(total_length);
     if (!result) {
         return NULL;
@@ -259,7 +259,7 @@ typedef struct {
     int32_t position_z;
     uint32_t swipe_mask;
     uint16_t gesture_motion;
-    uint16_t gesture_flavor;
+    uint16_t gesture_flavour;
     int32_t swipe_progress;
 } IOHIDFluidTouchGestureData;
 
@@ -341,7 +341,7 @@ static uint8_t *iss_generate_iohid_payload(CGEventRef event, size_t *out_length)
     fluid->position_z = 0;
     fluid->swipe_mask = (uint32_t)swipe_mask;
     fluid->gesture_motion = (uint16_t)motion;
-    fluid->gesture_flavor = kIOHIDGestureFlavorDockPrimary;
+    fluid->gesture_flavour = kIOHIDGestureFlavorDockPrimary;
     fluid->swipe_progress = iss_double_to_fixed1616(progress);
 
     if (include_velocity) {
@@ -391,13 +391,13 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
     }
 
     size_t new_length = 0;
-    uint8_t *new_bytes = iss_serialize_event_data(&parsed, payload, payload_length, &new_length);
+    uint8_t *new_bytes = iss_serialise_event_data(&parsed, payload, payload_length, &new_length);
     iss_parsed_event_data_free(&parsed);
     free(payload);
     CFRelease(data);
 
     if (!new_bytes) {
-        fprintf(stderr, "ISS: failed to serialize augmented CGEvent\n");
+        fprintf(stderr, "ISS: failed to serialise augmented CGEvent\n");
         return NULL;
     }
 

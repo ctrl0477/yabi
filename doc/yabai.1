@@ -2,12 +2,12 @@
 .\"     Title: yabai
 .\"    Author: [see the "AUTHOR(S)" section]
 .\" Generator: Asciidoctor 2.0.26
-.\"      Date: 2026-05-08
+.\"      Date: 2026-12-05
 .\"    Manual: Yabai Manual
 .\"    Source: Yabai
 .\"  Language: English
 .\"
-.TH "YABAI" "1" "2026-05-08" "Yabai" "Yabai Manual"
+.TH "YABAI" "1" "2026-12-05" "Yabai" "Yabai Manual"
 .ie \n(.g .ds Aq \(aq
 .el       .ds Aq '
 .ss \n[.ss] 0
@@ -198,7 +198,7 @@ The menubar will automatically become fully opaque upon entering a native\-fulls
 .sp
 \fBmouse_follows_focus\fP [\fI<BOOL_SEL>\fP]
 .RS 4
-When focusing a window, put the mouse at its center.
+When focusing a window, put the mouse at its centre.
 .RE
 .sp
 \fBfocus_follows_mouse\fP [\fIautofocus|autoraise|off\fP]
@@ -208,7 +208,7 @@ Automatically focus the window under the mouse.
 .sp
 \fBdisplay_arrangement_order\fP [\fIdefault|vertical|horizontal\fP]
 .RS 4
-Specify how displays are ordered (determined by center point).
+Specify how displays are ordered (determined by centre point).
 .br
 \fIdefault\fP: Native macOS ordering.
 .br
@@ -309,7 +309,7 @@ for details.
 .sp
 \fBinsert_feedback_color\fP [\fI0xAARRGGBB\fP]
 .RS 4
-Color of the \fBwindow \-\-insert\fP message and mouse_drag selection.
+Colour of the \fBwindow \-\-insert\fP message and mouse_drag selection.
 .br
 The purpose is to provide a visual preview of the new window frame.
 .RE
@@ -336,7 +336,7 @@ Action performed when pressing \fImouse_modifier\fP + \fIbutton2\fP.
 .sp
 \fBmouse_drop_action\fP [\fIswap|stack\fP]
 .RS 4
-Action performed when a bsp\-managed window is dropped in the center of some other bsp\-managed window.
+Action performed when a bsp\-managed window is dropped in the centre of some other bsp\-managed window.
 .RE
 .SS "Space Settings"
 .sp
@@ -554,20 +554,20 @@ Only works on windows that provide a close button in its titlebar.
 .sp
 \fB\-\-minimize\fP [\fI<WINDOW_SEL>\fP]
 .RS 4
-Minimize the given window.
+Minimise the given window.
 .br
-If none specified, minimize the selected window instead.
+If none specified, minimise the selected window instead.
 .br
-Only works on windows that provide a minimize button in its titlebar.
+Only works on windows that provide a minimise button in its titlebar.
 .RE
 .sp
 \fB\-\-deminimize\fP \fI<WINDOW_SEL>\fP
 .RS 4
-Restore the given window if it is minimized.
+Restore the given window if it is minimised.
 .br
 The window will only get focus if the owning application has focus.
 .br
-Note that you can also \fI\-\-focus\fP a minimized window to restore it as the focused window.
+Note that you can also \fI\-\-focus\fP a minimised window to restore it as the focused window.
 .RE
 .sp
 \fB\-\-display\fP \fI<DISPLAY_SEL>\fP
@@ -685,7 +685,7 @@ If the scratchpad is already taken by another window, this assignment will fail.
 .br
 If the scratchpad is re\-assigned, the previous identifier will become available.
 .br
-If no value is given, the window will seize to be a scratchpad window.
+If no value is given, the window will cease to be a scratchpad window.
 .br
 The special value \fIrecover\fP can be used to forcefully bring all scratchpad windows to the front.
 .br
@@ -961,7 +961,7 @@ System Integrity Protection must be partially disabled.
 .sp
 \fBmouse_follows_focus=\fI<BOOL_SEL>\fP\fP
 .RS 4
-When focusing the window, put the mouse at its center. Overrides the global \fBmouse_follows_focus\fP setting.
+When focusing the window, put the mouse at its centre. Overrides the global \fBmouse_follows_focus\fP setting.
 .RE
 .sp
 \fBsub\-layer=\fI<LAYER>\fP\fP
@@ -1177,7 +1177,7 @@ Passes one argument: $YABAI_WINDOW_ID
 .sp
 \fBwindow_minimized\fP
 .RS 4
-Triggered when a window has been minimized.
+Triggered when a window has been minimised.
 .br
 Eligible for \fBapp\fP, \fBtitle\fP and \fBactive\fP filter.
 .br
@@ -1186,7 +1186,7 @@ Passes one argument: $YABAI_WINDOW_ID
 .sp
 \fBwindow_deminimized\fP
 .RS 4
-Triggered when a window has been deminimized.
+Triggered when a window has been deminimised.
 .br
 Eligible for \fBapp\fP and \fBtitle\fP filter.
 .br
@@ -1317,3 +1317,5 @@ If \fByabai\fP can\(cqt handle a message, it will return a non\-zero exit code.
 .SH "AUTHOR"
 .sp
 Åsmund Vikane <aasvi93 at gmail.com>
+.sp
+\fIas per release v7.1.28\fP

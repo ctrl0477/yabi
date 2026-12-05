@@ -18,8 +18,8 @@ enum signal_type
     SIGNAL_WINDOW_FOCUSED,
     SIGNAL_WINDOW_MOVED,
     SIGNAL_WINDOW_RESIZED,
-    SIGNAL_WINDOW_MINIMIZED,
-    SIGNAL_WINDOW_DEMINIMIZED,
+    SIGNAL_WINDOW_MINIMISED,
+    SIGNAL_WINDOW_DEMINIMISED,
     SIGNAL_WINDOW_TITLE_CHANGED,
 
     SIGNAL_SPACE_CREATED,
@@ -61,8 +61,8 @@ static const char *signal_type_str[] =
     [SIGNAL_WINDOW_FOCUSED]                 = "window_focused",
     [SIGNAL_WINDOW_MOVED]                   = "window_moved",
     [SIGNAL_WINDOW_RESIZED]                 = "window_resized",
-    [SIGNAL_WINDOW_MINIMIZED]               = "window_minimized",
-    [SIGNAL_WINDOW_DEMINIMIZED]             = "window_deminimized",
+    [SIGNAL_WINDOW_MINIMISED]               = "window_minimized",
+    [SIGNAL_WINDOW_DEMINIMISED]             = "window_deminimized",
     [SIGNAL_WINDOW_TITLE_CHANGED]           = "window_title_changed",
 
     [SIGNAL_SPACE_CREATED]                  = "space_created",

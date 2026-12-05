@@ -11,7 +11,7 @@ extern void *g_workspace_context;
 extern int g_layer_below_window_level;
 volatile bool __pending_window_focus;
 volatile bool __pending_gesture;
-volatile bool __pending_synthesized_gesture;
+volatile bool __pending_synthesised_gesture;
 volatile uint64_t __last_gesture_time;
 volatile uint64_t __last_cmd_tab_time;
 
@@ -46,7 +46,7 @@ static void window_did_receive_focus(struct window_manager *wm, struct mouse_sta
 
     if (wm->focused_window_id != window->id) {
         if (ms->ffm_window_id != window->id) {
-            window_manager_center_mouse(wm, window);
+            window_manager_centre_mouse(wm, window);
         }
 
         wm->last_window_id = wm->focused_window_id;
@@ -651,7 +651,7 @@ static EVENT_HANDLER(WINDOW_FOCUSED)
         return;
     }
 
-    if (window_check_flag(window, WINDOW_MINIMIZE)) {
+    if (window_check_flag(window, WINDOW_MINIMISE)) {
         window_manager_add_lost_focused_event(&g_window_manager, window->id);
         return;
     }
@@ -828,7 +828,7 @@ static EVENT_HANDLER(WINDOW_RESIZED)
     }
 }
 
-static EVENT_HANDLER(WINDOW_MINIMIZED)
+static EVENT_HANDLER(WINDOW_MINIMISED)
 {
     struct window *window = context;
 
@@ -838,7 +838,7 @@ static EVENT_HANDLER(WINDOW_MINIMIZED)
     }
 
     debug("%s: %s %d\n", __FUNCTION__, window->application->name, window->id);
-    window_set_flag(window, WINDOW_MINIMIZE);
+    window_set_flag(window, WINDOW_MINIMISE);
 
     if (window_ax_can_move(window)) {
         window_set_flag(window, WINDOW_MOVABLE);
@@ -869,10 +869,10 @@ static EVENT_HANDLER(WINDOW_MINIMIZED)
         window_manager_purify_window(&g_window_manager, window);
     }
 
-    event_signal_push(SIGNAL_WINDOW_MINIMIZED, window);
+    event_signal_push(SIGNAL_WINDOW_MINIMISED, window);
 }
 
-static EVENT_HANDLER(WINDOW_DEMINIMIZED)
+static EVENT_HANDLER(WINDOW_DEMINIMISED)
 {
     struct window *window = context;
 
@@ -882,7 +882,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMIZED)
         return;
     }
 
-    window_clear_flag(window, WINDOW_MINIMIZE);
+    window_clear_flag(window, WINDOW_MINIMISE);
 
     if (window_ax_can_move(window)) {
         window_set_flag(window, WINDOW_MOVABLE);
@@ -904,7 +904,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMIZED)
 
     uint64_t sid = space_manager_active_space();
     if (space_manager_is_window_on_space(sid, window)) {
-        debug("%s: window %s %d is deminimized on active space\n", __FUNCTION__, window->application->name, window->id);
+        debug("%s: window %s %d is deminimised on active space\n", __FUNCTION__, window->application->name, window->id);
         if (window_manager_should_manage_window(window) && !window_manager_find_managed_window(&g_window_manager, window)) {
             struct window *last_window = window_manager_find_window(&g_window_manager, g_window_manager.last_window_id);
             uint32_t insertion_point = last_window && last_window->application->pid != window->application->pid ? last_window->id : 0;
@@ -912,7 +912,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMIZED)
             window_manager_add_managed_window(&g_window_manager, window, view);
         }
     } else {
-        debug("%s: window %s %d is deminimized on inactive space\n", __FUNCTION__, window->application->name, window->id);
+        debug("%s: window %s %d is deminimised on inactive space\n", __FUNCTION__, window->application->name, window->id);
     }
 
     if (window_manager_find_lost_focused_event(&g_window_manager, window->id)) {
@@ -920,7 +920,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMIZED)
         window_manager_remove_lost_focused_event(&g_window_manager, window->id);
     }
 
-    event_signal_push(SIGNAL_WINDOW_DEMINIMIZED, window);
+    event_signal_push(SIGNAL_WINDOW_DEMINIMISED, window);
 }
 
 static EVENT_HANDLER(WINDOW_TITLE_CHANGED)
@@ -1014,7 +1014,7 @@ static EVENT_HANDLER(SPACE_CHANGED)
 {
     g_space_manager.last_space_id = g_space_manager.current_space_id;
     g_space_manager.current_space_id = space_manager_active_space();
-    __atomic_store_n(&__pending_synthesized_gesture, false, __ATOMIC_RELEASE);
+    __atomic_store_n(&__pending_synthesised_gesture, false, __ATOMIC_RELEASE);
 
     if (g_window_manager.menubar_opacity != 1.0f) {
         float alpha = space_is_fullscreen(g_space_manager.current_space_id) ? 1.0f : g_window_manager.menubar_opacity;
@@ -1626,7 +1626,7 @@ static EVENT_HANDLER(SYSTEM_WOKE)
     struct window *focused_window = window_manager_find_window(&g_window_manager, g_window_manager.focused_window_id);
     if (focused_window) {
         window_manager_set_window_opacity(&g_window_manager, focused_window, g_window_manager.active_window_opacity);
-        window_manager_center_mouse(&g_window_manager, focused_window);
+        window_manager_centre_mouse(&g_window_manager, focused_window);
     }
 
     event_signal_push(SIGNAL_SYSTEM_WOKE, NULL);

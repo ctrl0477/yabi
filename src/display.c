@@ -17,7 +17,7 @@ static DISPLAY_EVENT_HANDLER(display_handler)
 }
 #pragma clang diagnostic pop
 
-void display_serialize(FILE *rsp, uint32_t did, uint64_t flags)
+void display_serialise(FILE *rsp, uint32_t did, uint64_t flags)
 {
     TIME_FUNCTION;
 
@@ -170,7 +170,7 @@ CGRect display_bounds_constrained(uint32_t did, bool ignore_external_bar)
     return frame;
 }
 
-CGPoint display_center(uint32_t did)
+CGPoint display_centre(uint32_t did)
 {
     CGRect bounds = CGDisplayBounds(did);
     return (CGPoint) { bounds.origin.x + bounds.size.width/2, bounds.origin.y + bounds.size.height/2 };

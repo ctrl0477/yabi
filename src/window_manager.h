@@ -14,11 +14,11 @@ enum window_op_error
     WINDOW_OP_ERROR_INVALID_DST_NODE,
     WINDOW_OP_ERROR_INVALID_OPERATION,
     WINDOW_OP_ERROR_SAME_WINDOW,
-    WINDOW_OP_ERROR_CANT_MINIMIZE,
-    WINDOW_OP_ERROR_ALREADY_MINIMIZED,
-    WINDOW_OP_ERROR_MINIMIZE_FAILED,
-    WINDOW_OP_ERROR_NOT_MINIMIZED,
-    WINDOW_OP_ERROR_DEMINIMIZE_FAILED,
+    WINDOW_OP_ERROR_CANT_MINIMISE,
+    WINDOW_OP_ERROR_ALREADY_MINIMISED,
+    WINDOW_OP_ERROR_MINIMISE_FAILED,
+    WINDOW_OP_ERROR_NOT_MINIMISED,
+    WINDOW_OP_ERROR_DEMINIMISE_FAILED,
     WINDOW_OP_ERROR_MAX_STACK,
     WINDOW_OP_ERROR_SAME_STACK,
 };
@@ -98,7 +98,7 @@ struct window_manager
     float window_opacity_duration;
     float window_animation_duration;
     int window_animation_easing;
-    struct rgba_color insert_feedback_color;
+    struct rgba_colour insert_feedback_colour;
     struct scratchpad *scratchpad_window;
 };
 
@@ -111,7 +111,7 @@ void window_manager_apply_manage_rule_effects_to_window(struct space_manager *sm
 void window_manager_apply_rule_effects_to_window(struct space_manager *sm, struct window_manager *wm, struct window *window, struct rule_effects *effects);
 void window_manager_apply_manage_rules_to_window(struct space_manager *sm, struct window_manager *wm, struct window *window, char *window_title, char *window_role, char *window_subrole, bool one_shot_rules);
 void window_manager_apply_rules_to_window(struct space_manager *sm, struct window_manager *wm, struct window *window, char *window_title, char *window_role, char *window_subrole, bool one_shot_rules);
-void window_manager_center_mouse(struct window_manager *wm, struct window *window);
+void window_manager_centre_mouse(struct window_manager *wm, struct window *window);
 bool window_manager_is_window_eligible(struct window *window);
 bool window_manager_should_manage_window(struct window *window);
 void window_manager_tile_window(struct window_manager *wm, struct window *window);
@@ -181,8 +181,8 @@ enum window_op_error window_manager_set_window_insertion(struct space_manager *s
 enum window_op_error window_manager_stack_window(struct space_manager *sm, struct window_manager *wm, struct window *a, struct window *b);
 enum window_op_error window_manager_warp_window(struct space_manager *sm, struct window_manager *wm, struct window *a, struct window *b);
 enum window_op_error window_manager_swap_window(struct space_manager *sm, struct window_manager *wm, struct window *a, struct window *b);
-enum window_op_error window_manager_minimize_window(struct window *window);
-enum window_op_error window_manager_deminimize_window(struct window *window);
+enum window_op_error window_manager_minimise_window(struct window *window);
+enum window_op_error window_manager_deminimise_window(struct window *window);
 bool window_manager_close_window(struct window *window);
 void window_manager_send_window_to_space(struct space_manager *sm, struct window_manager *wm, struct window *window, uint64_t sid, bool moved_by_rule);
 struct window *window_manager_create_and_add_window(struct space_manager *sm, struct window_manager *wm, struct application *application, AXUIElementRef window_ref, uint32_t window_id, bool one_shot_rules);

@@ -29,7 +29,7 @@ void window_manager_query_window_rules(FILE *rsp)
     fprintf(rsp, "[");
     for (int i = 0; i < buf_len(g_window_manager.rules); ++i) {
         struct rule *rule = &g_window_manager.rules[i];
-        rule_serialize(rsp, rule, i);
+        rule_serialise(rsp, rule, i);
         if (i < buf_len(g_window_manager.rules) - 1) fprintf(rsp, ",");
     }
     fprintf(rsp, "]\n");
@@ -45,7 +45,7 @@ void window_manager_query_windows_for_spaces(FILE *rsp, uint64_t *space_list, in
     fprintf(rsp, "[");
     for (int i = 0; i < window_count; ++i) {
         struct window *window = window_manager_find_window(&g_window_manager, window_list[i]);
-        if (window) window_serialize(rsp, window, flags); else window_nonax_serialize(rsp, window_list[i], flags);
+        if (window) window_serialise(rsp, window, flags); else window_nonax_serialise(rsp, window_list[i], flags);
         if (i < window_count - 1) fprintf(rsp, ",");
     }
     fprintf(rsp, "]\n");
@@ -241,7 +241,7 @@ void window_manager_set_window_opacity_enabled(struct window_manager *wm, bool e
     })
 }
 
-void window_manager_center_mouse(struct window_manager *wm, struct window *window)
+void window_manager_centre_mouse(struct window_manager *wm, struct window *window)
 {
     if (window_check_rule_flag(window, WINDOW_RULE_MFF)) {
         if (!window_check_rule_flag(window, WINDOW_RULE_MFF_VALUE)) {
@@ -260,15 +260,15 @@ void window_manager_center_mouse(struct window_manager *wm, struct window *windo
     uint32_t did = window_display_id(window->id);
     if (!did) return;
 
-    CGPoint center = {
+    CGPoint centre = {
         window->frame.origin.x + window->frame.size.width / 2,
         window->frame.origin.y + window->frame.size.height / 2
     };
 
     CGRect bounds = CGDisplayBounds(did);
-    if (!CGRectContainsPoint(bounds, center)) return;
+    if (!CGRectContainsPoint(bounds, centre)) return;
 
-    CGWarpMouseCursorPosition(center);
+    CGWarpMouseCursorPosition(centre);
 }
 
 bool window_manager_should_manage_window(struct window *window)
@@ -276,7 +276,7 @@ bool window_manager_should_manage_window(struct window *window)
     if (!window->is_root)                           return false;
     if (window_check_flag(window, WINDOW_FLOAT))    return false;
     if (window_is_sticky(window->id))               return false;
-    if (window_check_flag(window, WINDOW_MINIMIZE)) return false;
+    if (window_check_flag(window, WINDOW_MINIMISE)) return false;
     if (window->application->is_hidden)             return false;
 
     return (window_is_standard(window) && window_level_is_standard(window) && window_can_move(window)) || window_check_rule_flag(window, WINDOW_RULE_MANAGED);
@@ -1271,7 +1271,7 @@ struct window *window_manager_find_second_cousin_for_managed_window(struct windo
 static void window_manager_make_key_window(ProcessSerialNumber *window_psn, uint32_t window_id)
 {
     //
-    // :SynthesizedEvent
+    // :SynthesisedEvent
     //
     // NOTE(asmvik): These events will be picked up by an event-tap
     // registered at the "Annotated Session" location; specifying that an
@@ -1498,7 +1498,7 @@ struct window *window_manager_create_and_add_window(struct space_manager *sm, st
             window_manager_set_window_opacity(wm, window, wm->normal_window_opacity);
 
             if (application->is_hidden)                              goto out;
-            if (window_check_flag(window, WINDOW_MINIMIZE))          goto out;
+            if (window_check_flag(window, WINDOW_MINIMISE))          goto out;
             if (window_check_flag(window, WINDOW_FULLSCREEN))        goto out;
             if (window_check_rule_flag(window, WINDOW_RULE_MANAGED)) goto out;
 
@@ -1525,7 +1525,7 @@ struct window *window_manager_create_and_add_window(struct space_manager *sm, st
 
             if (g_verbose) {
                 fprintf(stdout, "window info: \n");
-                window_serialize(stdout, window, 0);
+                window_serialise(stdout, window, 0);
                 fprintf(stdout, "\n");
             }
         }
@@ -1539,7 +1539,7 @@ struct window *window_manager_create_and_add_window(struct space_manager *sm, st
 
         if (g_verbose) {
             fprintf(stdout, "window info: \n");
-            window_serialize(stdout, window, 0);
+            window_serialise(stdout, window, 0);
             fprintf(stdout, "\n");
         }
     }
@@ -1891,7 +1891,7 @@ enum window_op_error window_manager_warp_window(struct space_manager *sm, struct
             // :NaturalWarp
             //
             // NOTE(asmvik): Precalculate both target areas and select the one that has the closest distance to the source area.
-            // This allows the warp to feel more natural in terms of where the window is placed on screen, however, this is only utilized
+            // This allows the warp to feel more natural in terms of where the window is placed on screen, however, this is only utilised
             // for warp operations where both operands belong to the same space. There may be a better system to handle this if/when multiple
             // monitors should be supported.
             //
@@ -2060,25 +2060,25 @@ enum window_op_error window_manager_swap_window(struct space_manager *sm, struct
     return WINDOW_OP_ERROR_SUCCESS;
 }
 
-enum window_op_error window_manager_minimize_window(struct window *window)
+enum window_op_error window_manager_minimise_window(struct window *window)
 {
     TIME_FUNCTION;
 
-    if (!window_can_minimize(window)) return WINDOW_OP_ERROR_CANT_MINIMIZE;
-    if (window_check_flag(window, WINDOW_MINIMIZE)) return WINDOW_OP_ERROR_ALREADY_MINIMIZED;
+    if (!window_can_minimise(window)) return WINDOW_OP_ERROR_CANT_MINIMISE;
+    if (window_check_flag(window, WINDOW_MINIMISE)) return WINDOW_OP_ERROR_ALREADY_MINIMISED;
 
     AXError result = AXUIElementSetAttributeValue(window->ref, kAXMinimizedAttribute, kCFBooleanTrue);
-    return result == kAXErrorSuccess ? WINDOW_OP_ERROR_SUCCESS : WINDOW_OP_ERROR_MINIMIZE_FAILED;
+    return result == kAXErrorSuccess ? WINDOW_OP_ERROR_SUCCESS : WINDOW_OP_ERROR_MINIMISE_FAILED;
 }
 
-enum window_op_error window_manager_deminimize_window(struct window *window)
+enum window_op_error window_manager_deminimise_window(struct window *window)
 {
     TIME_FUNCTION;
 
-    if (!window_check_flag(window, WINDOW_MINIMIZE)) return WINDOW_OP_ERROR_NOT_MINIMIZED;
+    if (!window_check_flag(window, WINDOW_MINIMISE)) return WINDOW_OP_ERROR_NOT_MINIMISED;
 
     AXError result = AXUIElementSetAttributeValue(window->ref, kAXMinimizedAttribute, kCFBooleanFalse);
-    return result == kAXErrorSuccess ? WINDOW_OP_ERROR_SUCCESS : WINDOW_OP_ERROR_DEMINIMIZE_FAILED;
+    return result == kAXErrorSuccess ? WINDOW_OP_ERROR_SUCCESS : WINDOW_OP_ERROR_DEMINIMISE_FAILED;
 }
 
 bool window_manager_close_window(struct window *window)
@@ -2729,7 +2729,7 @@ void window_manager_init(struct window_manager *wm)
     wm->window_opacity_duration = 0.0f;
     wm->window_animation_duration = 0.0f;
     wm->window_animation_easing = ease_out_circ_type;
-    wm->insert_feedback_color = rgba_color_from_hex(0xffd75f5f);
+    wm->insert_feedback_colour = rgba_colour_from_hex(0xffd75f5f);
 
     table_init(&wm->application, 150, hash_wm, compare_wm);
     table_init(&wm->window, 150, hash_wm, compare_wm);

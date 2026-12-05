@@ -20,7 +20,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - With SIP enabled, triggering `space --focus` in quick succession could result in black desktop for several seconds [#2823](https://github.com/asmvik/yabai/issues/2823)
 - Fixed minor leak when using scratchpad assignment through window rules.
 - Fixed some missing calls to CFRelease causing minor leaks under specific conditions.
-- Fixed synthesized window focus event [#2816](https://github.com/asmvik/yabai/issues/2816) [#1355](https://github.com/asmvik/yabai/issues/1355)
+- Fixed synthesised window focus event [#2816](https://github.com/asmvik/yabai/issues/2816) [#1355](https://github.com/asmvik/yabai/issues/1355)
 - Fixed mission control detection for macOS 27 Golden Gate [#2851](https://github.com/asmvik/yabai/issues/2851) [#2856](https://github.com/asmvik/yabai/issues/2856)
 - Apply macOS Tahoe compatibility fixes to macOS 27 Golden Gate
 - Fixed scripting-addition *add_space* pattern for macOS 26.6 Apple Silicon arm64 [#2799](https://github.com/asmvik/yabai/issues/2799)
@@ -86,7 +86,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [7.1.13] - 2025-03-23
 ### Changed
-- Implement different method of focusing displays without synthesizing mouse-events [#2452](https://github.com/asmvik/yabai/issues/2452) [#2289](https://github.com/asmvik/yabai/issues/2289)
+- Implement different method of focusing displays without synthesising mouse-events [#2452](https://github.com/asmvik/yabai/issues/2452) [#2289](https://github.com/asmvik/yabai/issues/2289)
 - Display --focus command should return an error if the target display already has focus [#2574](https://github.com/asmvik/yabai/issues/2574)
 
 ## [7.1.12] - 2025-03-22
@@ -112,7 +112,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [7.1.8] - 2025-02-09
 ### Changed
-- Resolved window query flag serialization issue introduced in v7.1.7.... [#2532](https://github.com/asmvik/yabai/issues/2532)
+- Resolved window query flag serialisation issue introduced in v7.1.7.... [#2532](https://github.com/asmvik/yabai/issues/2532)
 
 ## [7.1.7] - 2025-02-09
 ### Changed
@@ -128,7 +128,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 - Update scripting addition for macOS Sonoma 14.7.2 and Sequoia 15.3 [#2497](https://github.com/asmvik/yabai/issues/2497)
 - Fix issue with patching macOS space switching animation on macOS 14.7 Intel x86-64 [#2440](https://github.com/asmvik/yabai/issues/2440)
-- Config *global setting* `split_type` is now categorized as a *space setting* instead [#2479](https://github.com/asmvik/yabai/issues/2479)
+- Config *global setting* `split_type` is now categorised as a *space setting* instead [#2479](https://github.com/asmvik/yabai/issues/2479)
 - Additional options `x-axis` and `y-axis` can now be used with `config auto_balance` command [#190](https://github.com/asmvik/yabai/issues/190)
 - Minor adjustment to screen-padding and window-gap [#2502](https://github.com/asmvik/yabai/issues/2502)
 - Fix issue that could cause a crash when a newly launched application terminates rapidly during/after launch [#2522](https://github.com/asmvik/yabai/issues/2522)
@@ -170,7 +170,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added window and rule query property `scratchpad` [#2203](https://github.com/asmvik/yabai/issues/2203)
 
 ### Changed
-- Config *global setting* `auto_balance` is now categorized as a *space setting* instead [#2200](https://github.com/asmvik/yabai/issues/2200)
+- Config *global setting* `auto_balance` is now categorised as a *space setting* instead [#2200](https://github.com/asmvik/yabai/issues/2200)
 - Rule property space should have higher precedence than display [#2206](https://github.com/asmvik/yabai/issues/2206)
 - Properly escape app and title, role and subrole, regex when listing rules [#2205](https://github.com/asmvik/yabai/issues/2205)
 - Properly escape app and title regex when listing signals [#2207](https://github.com/asmvik/yabai/issues/2207)
@@ -192,7 +192,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [7.0.2] - 2024-03-13
 ### Changed
-- Decouple/normalize timer used for mouse_action resize throttling because event timestep varies between macOS versions [#2160](https://github.com/asmvik/yabai/issues/2160)
+- Decouple/normalise timer used for mouse_action resize throttling because event timestep varies between macOS versions [#2160](https://github.com/asmvik/yabai/issues/2160)
 
 ## [7.0.1] - 2024-03-13
 ### Changed
@@ -226,7 +226,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - When adding new window rules, their effects will only apply to *windows that open after the rule has been added* [#2123](https://github.com/asmvik/yabai/issues/2123)
 - Window queries will now list information about all windows even if yabai does not yet have an AX-reference. Windows that are missing an AX-reference cannot be acted upon until its space has become active [#2126](https://github.com/asmvik/yabai/issues/2126)
 - Fixed window animation flickering [#2129](https://github.com/asmvik/yabai/issues/2129)
-- Fixed weird issue with memory ownership when synthesizing events for autofocus [#2130](https://github.com/asmvik/yabai/issues/2130)
+- Fixed weird issue with memory ownership when synthesising events for autofocus [#2130](https://github.com/asmvik/yabai/issues/2130)
 - Combine effects of all matching window rules before applying rule effects [#2123](https://github.com/asmvik/yabai/issues/2123)
 - Window insert feedback visual should use same layer as parent window [#2132](https://github.com/asmvik/yabai/issues/2132)
 - Updated scripting-addition mach loader/injection and payload to work for macOS Sonoma 14.4 [#2146](https://github.com/asmvik/yabai/issues/2146) [#2150](https://github.com/asmvik/yabai/issues/2150)
@@ -242,7 +242,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fixed absurd issue where subscribing to mouse_events would cause delayed input in some cases when magic mouse is connected [#1877](https://github.com/asmvik/yabai/issues/1877)
 
 ### Removed
-- When adding new window rules, their effects will only apply to *windows that open after the rule has been added*. To restore old behavior, run `yabai -m rule --apply` after adding all rules [#2123](https://github.com/asmvik/yabai/issues/2123)
+- When adding new window rules, their effects will only apply to *windows that open after the rule has been added*. To restore old behaviour, run `yabai -m rule --apply` after adding all rules [#2123](https://github.com/asmvik/yabai/issues/2123)
 - Window command `--layer` and rule property `layer` has been renamed to `--sub-layer` and `sub-layer` respectively [#2128](https://github.com/asmvik/yabai/issues/2128)
 
 ## [6.0.15] - 2024-02-22
@@ -282,12 +282,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [6.0.9] - 2024-02-04
 ### Changed
-- Fix detection of windows that are minimized before yabai is launched [#1833](https://github.com/asmvik/yabai/issues/1833)
+- Fix detection of windows that are minimised before yabai is launched [#1833](https://github.com/asmvik/yabai/issues/1833)
 
 ## [6.0.8] - 2024-02-04
 ### Changed
 - All windows that report a non-standard window_level should be treated as floating (permanently), unless otherwise specified through manage=on rules [#2055](https://github.com/asmvik/yabai/issues/2055)
-- Fix detection of windows that are minimized before yabai is launched [#1833](https://github.com/asmvik/yabai/issues/1833)
+- Fix detection of windows that are minimised before yabai is launched [#1833](https://github.com/asmvik/yabai/issues/1833)
 
 ## [6.0.7] - 2024-01-25
 ### Changed
@@ -387,7 +387,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [5.0.3] - 2023-03-28
 ### Changed
 - Updated scripting-addition to support macOS Ventura 13.3 [#1297](https://github.com/asmvik/yabai/issues/1297)
-- Fixed issue with window focusing caused by incorrectly intercepting a synthesized mouse event [#1551](https://github.com/asmvik/yabai/issues/1551)
+- Fixed issue with window focusing caused by incorrectly intercepting a synthesised mouse event [#1551](https://github.com/asmvik/yabai/issues/1551)
 - Fixed issue with window warping across displays with only a single window tiled at both displays [#1577](https://github.com/asmvik/yabai/issues/1577)
 - Fixed issue preventing window split from being toggled for windwos on an inactive space/display [#1557](https://github.com/asmvik/yabai/issues/1557)
 - Make window zoom persistence configurable (*config window_zoom_persist*) [#1481](https://github.com/asmvik/yabai/issues/1481)
@@ -417,7 +417,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fix regression causing a window to be moved to the active space of an inactive display when sent to an inactive space of an inactive display [#1053](https://github.com/asmvik/yabai/issues/1053)
 - Fix regression causing hidden windows to not show in window queries [#1421](https://github.com/asmvik/yabai/issues/1421)
 - Clamp split ratio instead of resetting when an out of range / invalid value is given [#1401](https://github.com/asmvik/yabai/pull/1401)
-- Applying rule with property *manage=on* would cause both minimized and hidden windows to be managed, even though the window is not visible [#1418](https://github.com/asmvik/yabai/issues/1418)
+- Applying rule with property *manage=on* would cause both minimised and hidden windows to be managed, even though the window is not visible [#1418](https://github.com/asmvik/yabai/issues/1418)
 - Fix regression causing window sticky to not work properly [#1424](https://github.com/asmvik/yabai/issues/1424)
 - Make window zoom more flexible, allow parent-zoomed window to enter fullscreen and vice versa [#1429](https://github.com/asmvik/yabai/issues/1429)
 - Fix border size issue when moving a window to a different display on macOS Big Sur [#1229](https://github.com/asmvik/yabai/issues/1229)
@@ -452,7 +452,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Improved logic used to determine the target window in a given direction [#1220](https://github.com/asmvik/yabai/issues/1220)
 - Improve behaviour of *focus_follows_mouse autoraise*, preventing a window from being raised if it would occlude some other **floating window** [#1246](https://github.com/asmvik/yabai/issues/1246)
 - The rule option *mouse_follows_focus* should now work properly (values were inverted) [#1267](https://github.com/asmvik/yabai/issues/1267)
-- Remove minor shadow artifact from border windows [#1056](https://github.com/asmvik/yabai/issues/1056)
+- Remove minor shadow artefact from border windows [#1056](https://github.com/asmvik/yabai/issues/1056)
 
 ## [4.0.0] - 2022-03-16
 ### Added
@@ -510,7 +510,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Allow *SPACE_SEL* to be used instead of *mission-control index* when specifying config options for a specific space [#705](https://github.com/asmvik/yabai/issues/705)
 - Native fullscreen transitions would freeze on macOS Mojave due to internal API differences between macOS version [#690](https://github.com/asmvik/yabai/issues/690)
 - Report proper error message when trying to use absolute resizing on a managed window [#661](https://github.com/asmvik/yabai/issues/661)
-- Space/Window commands that utilize the scripting addition should correctly return a non-zero exit code upon failure [#181](https://github.com/asmvik/yabai/issues/181)
+- Space/Window commands that utilise the scripting addition should correctly return a non-zero exit code upon failure [#181](https://github.com/asmvik/yabai/issues/181)
 - Undo [#545](https://github.com/asmvik/yabai/issues/545) because it created weird issues with focus [#660](https://github.com/asmvik/yabai/issues/660)
 - Allow enabling/disabling *mouse_follows_focus* for specific windows using rules, overriding the global setting [#675](https://github.com/asmvik/yabai/issues/675)
 - Space labels are now allowed to start with a digit, as long as it is followed by at least one or more non-digit character(s) [#739](https://github.com/asmvik/yabai/issues/739)
@@ -545,14 +545,14 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Update scripting-addition to support macOS Big Sur 11.0 Build 20A5354i [#589](https://github.com/asmvik/yabai/issues/589)
 - Border windows should not have shadows [#617](https://github.com/asmvik/yabai/issues/617)
 - *external_bar* should not have to be set before regular padding [#615](https://github.com/asmvik/yabai/issues/615)
-- Adjust reported mouse location to use when synthesizing events for ffm autofocus [#637](https://github.com/asmvik/yabai/issues/637)
+- Adjust reported mouse location to use when synthesising events for ffm autofocus [#637](https://github.com/asmvik/yabai/issues/637)
 - Extend *SPACE_SEL* and *DISPLAY_SEL* to include the option *mouse* [#644](https://github.com/asmvik/yabai/issues/644)
 
 ## [3.2.1] - 2020-06-17
 ### Changed
 - Fixed a race condition upon receiving window destroy notifications from macOS because their API is garbage and reports duplicate notifications for the same window [#580](https://github.com/asmvik/yabai/issues/580)
 - focus-follows-mouse *autofocus* needs to perform some validation in order to see if the window is focusable [#578](https://github.com/asmvik/yabai/issues/578)
-- Properly set mouse location for synthesized events used by ffm autofocus [#545](https://github.com/asmvik/yabai/issues/545)
+- Properly set mouse location for synthesised events used by ffm autofocus [#545](https://github.com/asmvik/yabai/issues/545)
 
 ## [3.2.0] - 2020-06-14
 ### Added
@@ -564,7 +564,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Improve interaction between *window_topmost* and windows that enter native-fullscreen mode [#566](https://github.com/asmvik/yabai/issues/566)
 - Properly set focused window id cache upon window detection at first space activation [#567](https://github.com/asmvik/yabai/issues/567)
 - Don't modify the properties of AXUnknown and AXPopover windows [#535](https://github.com/asmvik/yabai/issues/535)
-- The window attribute *visible* should be 0 for minimized windows [#569](https://github.com/asmvik/yabai/issues/569)
+- The window attribute *visible* should be 0 for minimised windows [#569](https://github.com/asmvik/yabai/issues/569)
 - Prevent *mouse_action move* from placing the y-coordinate of a window outside valid display boundaries [#570](https://github.com/asmvik/yabai/issues/570)
 - Properly allow the user to float windows that are forced to tile using window rules (manage=on) [#571](https://github.com/asmvik/yabai/issues/571)
 - Improve visual feedback effect of the *window --insert* message selection [#572](https://github.com/asmvik/yabai/issues/572)
@@ -614,7 +614,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Window borders have been removed. [#487](https://github.com/asmvik/yabai/issues/487)
 
 ### Added
-- New window commands `--minimize` and `--deminimize`. Minimized windows are now reported through window queries and there is a new attribute `minimized` to identify the current state [#379](https://github.com/asmvik/yabai/issues/379)
+- New window commands `--minimize` and `--deminimize`. Minimised windows are now reported through window queries and there is a new attribute `minimized` to identify the current state [#379](https://github.com/asmvik/yabai/issues/379)
 - New config option `external_bar` to specify special padding compatible with the `space --toggle padding` option [#454](https://github.com/asmvik/yabai/issues/454)
 
 ### Changed
@@ -658,8 +658,8 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 
 ## [2.2.3] - 2020-02-12
 ### Changed
-- Ignore minimized windows when an application is unhidden (required by some applications like Chrome..) [#300](https://github.com/asmvik/yabai/issues/300)
-- Don't add window to the window tree when moved to a different space when the window is minimized (required by some applications like Chrome..) [#382](https://github.com/asmvik/yabai/issues/382)
+- Ignore minimised windows when an application is unhidden (required by some applications like Chrome..) [#300](https://github.com/asmvik/yabai/issues/300)
+- Don't add window to the window tree when moved to a different space when the window is minimised (required by some applications like Chrome..) [#382](https://github.com/asmvik/yabai/issues/382)
 - Config file is no longer required for yabai to start [#393](https://github.com/asmvik/yabai/issues/393)
 - Clear umask before trying to install scripting addition [#400](https://github.com/asmvik/yabai/issues/400)
 - Update scripting addition to work with macos Catalina 10.15.4 Beta [#404](https://github.com/asmvik/yabai/issues/404)
@@ -685,7 +685,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - New attribute uuid returned through display queries [#346](https://github.com/asmvik/yabai/issues/346)
 - Ignore window moved events for windows in native-fullscreen mode. This is necessary because of weird macOS behaviour where a window in fullscreen-mode would trigger a window_moved event upon entering mission-control [#347](https://github.com/asmvik/yabai/issues/347)
 - Allow borders to join native-fullscreen spaces because some applications create sub-windows that are visible in fullscreen spaces [#353](https://github.com/asmvik/yabai/issues/353)
-- Ignore mouse-up event after clicking on a window maximize button [#354](https://github.com/asmvik/yabai/issues/354)
+- Ignore mouse-up event after clicking on a window maximise button [#354](https://github.com/asmvik/yabai/issues/354)
 - Proper error reporting for rules and signals [#357](https://github.com/asmvik/yabai/issues/357)
 - Properly preserve layout of spaces belonging to 4k and 5k displays after waking from sleep [#259](https://github.com/asmvik/yabai/issues/259)
 - Add guard to make sure that we cannot incorrectly tile a window twice in case of weird macOS event behaviour [#348](https://github.com/asmvik/yabai/issues/348)
@@ -700,7 +700,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Ability to enable/disable debug output at runtime [#312](https://github.com/asmvik/yabai/issues/312)
 - Fix improper calculation of overlapping parts of status_bar when truncating title, and resolve an invalid free if the title could not be truncated [#313](https://github.com/asmvik/yabai/issues/313)
 - Automatically offset the position of the status_bar if the macOS Menubar is not set to autohide [#220](https://github.com/asmvik/yabai/issues/220)
-- Remove the line drawn at the bottom of the status_bar in a *poorly dimmed* version of the background color.
+- Remove the line drawn at the bottom of the status_bar in a *poorly dimmed* version of the background colour.
 
 ## [2.1.2] - 2019-11-10
 ### Changed
@@ -720,13 +720,13 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - New command to adjust the split percentage of a window [#184](https://github.com/asmvik/yabai/issues/184)
 
 ### Changed
-- Don't draw borders for minimized or hidden windows when a display is (dis)connected [#250](https://github.com/asmvik/yabai/issues/250)
+- Don't draw borders for minimised or hidden windows when a display is (dis)connected [#250](https://github.com/asmvik/yabai/issues/250)
 - Sticky windows are no longer automatically topmost. New option to toggle window always on top through command or rule. New attribute topmost returned in window queries. [#255](https://github.com/asmvik/yabai/issues/255)
 - Prevent the last user-space from being destroyed or moved to another display, because macOS does not actually support this [#182](https://github.com/asmvik/yabai/issues/182)
 - Properly read window titles on macOS Catalina [#278](https://github.com/asmvik/yabai/issues/278)
 - Smart swap/warp for window drag actions - the decision to swap or warp is based on where in the window the cursor is [#142](https://github.com/asmvik/yabai/issues/142)
 - Fix subtle lock-free multithreading bug in the event processing code [#240](https://github.com/asmvik/yabai/issues/240)
-- Changing border properties should not cause borders of minimized windows or hidden applications to be redrawn [#305](https://github.com/asmvik/yabai/issues/305)
+- Changing border properties should not cause borders of minimised windows or hidden applications to be redrawn [#305](https://github.com/asmvik/yabai/issues/305)
 - Automatically truncate title of window drawn in status_bar if it would overlap with other parts of the bar [#214](https://github.com/asmvik/yabai/issues/214)
 - Remove throttling for mouse-drag move and lessen throttling for mouse-drag resize [#285](https://github.com/asmvik/yabai/issues/285)
 - Properly float/unfloat windows that are tiled/untiled when marked as managed=on|off with a rule [#297](https://github.com/asmvik/yabai/issues/297)
@@ -791,7 +791,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Opacity changes only apply to windows that properly identify as  "standard" or "dialog" windows [#120](https://github.com/asmvik/yabai/issues/120)
 - The status bar should now properly draw above any potential window that overlaps its frame [#124](https://github.com/asmvik/yabai/issues/124)
 - Support *XDG_CONFIG_HOME* when locating the config file [#125](https://github.com/asmvik/yabai/issues/125)
-- Allow every single config setting to be applied at runtime with immediate effect. Run config asynchronously after initialization [#122](https://github.com/asmvik/yabai/issues/122)
+- Allow every single config setting to be applied at runtime with immediate effect. Run config asynchronously after initialisation [#122](https://github.com/asmvik/yabai/issues/122)
 
 ## [1.0.6] - 2019-07-09
 ### Changed
@@ -811,7 +811,7 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 ## [1.0.3] - 2019-06-30
 ### Changed
 - Prevent *status_bar* and *window borders* from displaying in native fullscreen spaces [#71](https://github.com/asmvik/yabai/issues/71)
-- Fixed an issue with the *status_bar* where *has_battery* and *charging* would not be default initialized when macOS report that there are zero power sources [#60](https://github.com/asmvik/yabai/issues/60)
+- Fixed an issue with the *status_bar* where *has_battery* and *charging* would not be default initialised when macOS report that there are zero power sources [#60](https://github.com/asmvik/yabai/issues/60)
 - Properly destroy the underlaying *view* when a *space* changes layout [#81](https://github.com/asmvik/yabai/issues/81)
 
 ## [1.0.2] - 2019-06-25
@@ -821,14 +821,19 @@ The *window_destroyed* signal is now triggered for windows that are implicitly d
 - Silence meaningless warning reported by the scripting-bridge framework [#55](https://github.com/asmvik/yabai/issues/55)
 - Extend definition of *WINDOW_SEL* to include *mouse*, targeting the window below the cursor [#66](https://github.com/asmvik/yabai/issues/66)
 - Allow all *config* (except *status_bar*) settings to be edited at runtime [#69](https://github.com/asmvik/yabai/issues/69)
-- Window should not be added to the window-tree twice when deminimized on an inactive display [#70](https://github.com/asmvik/yabai/issues/70)
+- Window should not be added to the window-tree twice when deminimised on an inactive display [#70](https://github.com/asmvik/yabai/issues/70)
 - Expose *window_placement* as a config setting to specify if windows become the first or second child [#65](https://github.com/asmvik/yabai/issues/65)
 
 ## [1.0.1] - 2019-06-23
 ### Added
 - First official release
 
-[Unreleased]: https://github.com/ctrl0477/yabi/compare/v7.1.27...HEAD
+---
+
+*as per release v7.1.28*
+
+[Unreleased]: https://github.com/ctrl0477/yabi/compare/v7.1.28...HEAD
+[7.1.28]: https://github.com/ctrl0477/yabi/compare/v7.1.27...v7.1.28
 [7.1.27]: https://github.com/ctrl0477/yabi/compare/v7.1.26...v7.1.27
 [7.1.26]: https://github.com/ctrl0477/yabi/compare/v7.1.25...v7.1.26
 [7.1.25]: https://github.com/asmvik/yabai/compare/v7.1.24...v7.1.25

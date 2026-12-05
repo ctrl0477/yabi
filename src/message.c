@@ -36,7 +36,7 @@ extern bool g_verbose;
 #define COMMAND_CONFIG_MENUBAR_OPACITY       "menubar_opacity"
 #define COMMAND_CONFIG_ACTIVE_WINDOW_OPACITY "active_window_opacity"
 #define COMMAND_CONFIG_NORMAL_WINDOW_OPACITY "normal_window_opacity"
-#define COMMAND_CONFIG_INSERT_FEEDBACK_COLOR "insert_feedback_color"
+#define COMMAND_CONFIG_INSERT_FEEDBACK_COLOUR "insert_feedback_color"
 #define COMMAND_CONFIG_TOP_PADDING           "top_padding"
 #define COMMAND_CONFIG_BOTTOM_PADDING        "bottom_padding"
 #define COMMAND_CONFIG_LEFT_PADDING          "left_padding"
@@ -103,7 +103,7 @@ extern bool g_verbose;
 #define COMMAND_SPACE_MOVE     "--move"
 #define COMMAND_SPACE_SWAP     "--swap"
 #define COMMAND_SPACE_DISPLAY  "--display"
-#define COMMAND_SPACE_EQUALIZE "--equalize"
+#define COMMAND_SPACE_EQUALISE "--equalize"
 #define COMMAND_SPACE_BALANCE  "--balance"
 #define COMMAND_SPACE_MIRROR   "--mirror"
 #define COMMAND_SPACE_ROTATE   "--rotate"
@@ -130,8 +130,8 @@ extern bool g_verbose;
 /* --------------------------------DOMAIN WINDOW-------------------------------- */
 #define COMMAND_WINDOW_FOCUS      "--focus"
 #define COMMAND_WINDOW_CLOSE      "--close"
-#define COMMAND_WINDOW_MINIMIZE   "--minimize"
-#define COMMAND_WINDOW_DEMINIMIZE "--deminimize"
+#define COMMAND_WINDOW_MINIMISE   "--minimize"
+#define COMMAND_WINDOW_DEMINIMISE "--deminimize"
 #define COMMAND_WINDOW_DISPLAY    "--display"
 #define COMMAND_WINDOW_SPACE      "--space"
 #define COMMAND_WINDOW_SWAP       "--swap"
@@ -1367,12 +1367,12 @@ static void handle_domain_config(FILE *rsp, struct token domain, char *message)
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.token.length, value.token.text, command.length, command.text, domain.length, domain.text);
             }
-        } else if (token_equals(command, COMMAND_CONFIG_INSERT_FEEDBACK_COLOR)) {
+        } else if (token_equals(command, COMMAND_CONFIG_INSERT_FEEDBACK_COLOUR)) {
             struct token_value value = token_to_value(get_token(&message));
             if (value.type == TOKEN_TYPE_INVALID) {
-                fprintf(rsp, "0x%x\n", g_window_manager.insert_feedback_color.p);
+                fprintf(rsp, "0x%x\n", g_window_manager.insert_feedback_colour.p);
             } else if (value.type == TOKEN_TYPE_U32 && value.u32_value) {
-                g_window_manager.insert_feedback_color = rgba_color_from_hex(value.u32_value);
+                g_window_manager.insert_feedback_colour = rgba_colour_from_hex(value.u32_value);
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.token.length, value.token.text, command.length, command.text, domain.length, domain.text);
             }
@@ -1901,19 +1901,19 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
             } else if (result == SPACE_OP_ERROR_SCRIPTING_ADDITION) {
                 daemon_fail(rsp, "cannot destroy space due to an error with the scripting-addition.\n");
             }
-        } else if (token_equals(command, COMMAND_SPACE_EQUALIZE)) {
+        } else if (token_equals(command, COMMAND_SPACE_EQUALISE)) {
             struct token value = get_token(&message);
             if (!token_is_valid(value)) {
-                if (!space_manager_equalize_space(&g_space_manager, acting_sid, SPLIT_X | SPLIT_Y)) {
-                    daemon_fail(rsp, "cannot equalize a non-managed space.\n");
+                if (!space_manager_equalise_space(&g_space_manager, acting_sid, SPLIT_X | SPLIT_Y)) {
+                    daemon_fail(rsp, "cannot equalise a non-managed space.\n");
                 }
             } else if (token_equals(value, ARGUMENT_COMMON_VAL_AXIS_X)) {
-                if (!space_manager_equalize_space(&g_space_manager, acting_sid, SPLIT_X)) {
-                    daemon_fail(rsp, "cannot equalize a non-managed space.\n");
+                if (!space_manager_equalise_space(&g_space_manager, acting_sid, SPLIT_X)) {
+                    daemon_fail(rsp, "cannot equalise a non-managed space.\n");
                 }
             } else if (token_equals(value, ARGUMENT_COMMON_VAL_AXIS_Y)) {
-                if (!space_manager_equalize_space(&g_space_manager, acting_sid, SPLIT_Y)) {
-                    daemon_fail(rsp, "cannot equalize a non-managed space.\n");
+                if (!space_manager_equalise_space(&g_space_manager, acting_sid, SPLIT_Y)) {
+                    daemon_fail(rsp, "cannot equalise a non-managed space.\n");
                 }
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.length, value.text, command.length, command.text, domain.length, domain.text);
@@ -2063,8 +2063,8 @@ static void handle_domain_window(FILE *rsp, struct token domain, char *message)
         if (!acting_window &&
             !token_equals(command, COMMAND_WINDOW_FOCUS) &&
             !token_equals(command, COMMAND_WINDOW_CLOSE) &&
-            !token_equals(command, COMMAND_WINDOW_MINIMIZE) &&
-            !token_equals(command, COMMAND_WINDOW_DEMINIMIZE) &&
+            !token_equals(command, COMMAND_WINDOW_MINIMISE) &&
+            !token_equals(command, COMMAND_WINDOW_DEMINIMISE) &&
             !token_equals(command, COMMAND_WINDOW_TOGGLE)) {
             daemon_fail(rsp, "could not locate the window to act on!\n");
             return;
@@ -2104,7 +2104,7 @@ static void handle_domain_window(FILE *rsp, struct token domain, char *message)
             } else {
                 daemon_fail(rsp, "could not locate the window to act on!\n");
             }
-        } else if (token_equals(command, COMMAND_WINDOW_MINIMIZE)) {
+        } else if (token_equals(command, COMMAND_WINDOW_MINIMISE)) {
             struct selector selector = parse_window_selector(rsp, &message, acting_window, true);
 
             if (token_is_valid(selector.token)) {
@@ -2116,25 +2116,25 @@ static void handle_domain_window(FILE *rsp, struct token domain, char *message)
             }
 
             if (acting_window) {
-                enum window_op_error result = window_manager_minimize_window(acting_window);
-                if (result == WINDOW_OP_ERROR_CANT_MINIMIZE) {
-                    daemon_fail(rsp, "window with id '%d' does not support the minimize operation.\n", acting_window->id);
-                } else if (result == WINDOW_OP_ERROR_ALREADY_MINIMIZED) {
-                    daemon_fail(rsp, "window with id '%d' is already minimized.\n", acting_window->id);
-                } else if (result == WINDOW_OP_ERROR_MINIMIZE_FAILED) {
-                    daemon_fail(rsp, "could not minimize window with id '%d'.\n", acting_window->id);
+                enum window_op_error result = window_manager_minimise_window(acting_window);
+                if (result == WINDOW_OP_ERROR_CANT_MINIMISE) {
+                    daemon_fail(rsp, "window with id '%d' does not support the minimise operation.\n", acting_window->id);
+                } else if (result == WINDOW_OP_ERROR_ALREADY_MINIMISED) {
+                    daemon_fail(rsp, "window with id '%d' is already minimised.\n", acting_window->id);
+                } else if (result == WINDOW_OP_ERROR_MINIMISE_FAILED) {
+                    daemon_fail(rsp, "could not minimise window with id '%d'.\n", acting_window->id);
                 }
             } else {
                 daemon_fail(rsp, "could not locate the window to act on!\n");
             }
-        } else if (token_equals(command, COMMAND_WINDOW_DEMINIMIZE)) {
+        } else if (token_equals(command, COMMAND_WINDOW_DEMINIMISE)) {
             struct selector selector = parse_window_selector(rsp, &message, acting_window, false);
             if (selector.did_parse && selector.window) {
-                enum window_op_error result = window_manager_deminimize_window(selector.window);
-                if (result == WINDOW_OP_ERROR_NOT_MINIMIZED) {
-                    daemon_fail(rsp, "window with id '%d' is not minimized.\n", selector.window->id);
-                } else if (result == WINDOW_OP_ERROR_DEMINIMIZE_FAILED) {
-                    daemon_fail(rsp, "could not deminimize window with id '%d'.\n", selector.window->id);
+                enum window_op_error result = window_manager_deminimise_window(selector.window);
+                if (result == WINDOW_OP_ERROR_NOT_MINIMISED) {
+                    daemon_fail(rsp, "window with id '%d' is not minimised.\n", selector.window->id);
+                } else if (result == WINDOW_OP_ERROR_DEMINIMISE_FAILED) {
+                    daemon_fail(rsp, "could not deminimise window with id '%d'.\n", selector.window->id);
                 }
             }
         } else if (token_equals(command, COMMAND_WINDOW_DISPLAY)) {
@@ -2438,7 +2438,7 @@ static void handle_domain_query(FILE *rsp, struct token domain, char *message)
                 }
             }
 
-            display_serialize(rsp, acting_did, properties.flags);
+            display_serialise(rsp, acting_did, properties.flags);
             fprintf(rsp, "\n");
         } else if (token_equals(option, ARGUMENT_QUERY_SPACE)) {
             uint64_t acting_sid = space_manager_active_space();
@@ -2452,7 +2452,7 @@ static void handle_domain_query(FILE *rsp, struct token domain, char *message)
                 }
             }
 
-            display_serialize(rsp, space_display_id(acting_sid), properties.flags);
+            display_serialise(rsp, space_display_id(acting_sid), properties.flags);
             fprintf(rsp, "\n");
         } else if (token_equals(option, ARGUMENT_QUERY_WINDOW)) {
             struct window *acting_window = window_manager_focused_window(&g_window_manager);
@@ -2467,7 +2467,7 @@ static void handle_domain_query(FILE *rsp, struct token domain, char *message)
             }
 
             if (acting_window) {
-                display_serialize(rsp, window_display_id(acting_window->id), properties.flags);
+                display_serialise(rsp, window_display_id(acting_window->id), properties.flags);
                 fprintf(rsp, "\n");
             } else {
                 daemon_fail(rsp, "could not find window to retrieve display details.\n");
@@ -2578,7 +2578,7 @@ static void handle_domain_query(FILE *rsp, struct token domain, char *message)
             }
 
             if (acting_window) {
-                window_serialize(rsp, acting_window, properties.flags);
+                window_serialise(rsp, acting_window, properties.flags);
                 fprintf(rsp, "\n");
             } else {
                 daemon_fail(rsp, "could not retrieve window details.\n");

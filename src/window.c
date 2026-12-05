@@ -118,7 +118,7 @@ static inline const char *window_layer(int level)
     return "unknown";
 }
 
-void window_nonax_serialize(FILE *rsp, uint32_t wid, uint64_t flags)
+void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
 {
     TIME_FUNCTION;
 
@@ -368,7 +368,7 @@ void window_nonax_serialize(FILE *rsp, uint32_t wid, uint64_t flags)
         did_output = true;
     }
 
-    if (flags & WINDOW_PROPERTY_IS_MINIMIZED) {
+    if (flags & WINDOW_PROPERTY_IS_MINIMISED) {
         if (did_output) fprintf(rsp, ",\n");
 
         fprintf(rsp, "\t\"is-minimized\":%s", json_bool(false));
@@ -406,7 +406,7 @@ void window_nonax_serialize(FILE *rsp, uint32_t wid, uint64_t flags)
     fprintf(rsp, "\n}");
 }
 
-void window_serialize(FILE *rsp, struct window *window, uint64_t flags)
+void window_serialise(FILE *rsp, struct window *window, uint64_t flags)
 {
     TIME_FUNCTION;
 
@@ -417,7 +417,7 @@ void window_serialize(FILE *rsp, struct window *window, uint64_t flags)
     int sub_level;
     struct view *view;
     struct window_node *node;
-    bool is_minimized;
+    bool is_minimised;
     bool is_sticky;
 
     if ((flags & WINDOW_PROPERTY_DISPLAY) ||
@@ -446,8 +446,8 @@ void window_serialize(FILE *rsp, struct window *window, uint64_t flags)
     }
 
     if ((flags & WINDOW_PROPERTY_IS_VISIBLE) ||
-        (flags & WINDOW_PROPERTY_IS_MINIMIZED)) {
-        is_minimized = window_check_flag(window, WINDOW_MINIMIZE);
+        (flags & WINDOW_PROPERTY_IS_MINIMISED)) {
+        is_minimised = window_check_flag(window, WINDOW_MINIMISE);
     }
 
     if ((flags & WINDOW_PROPERTY_IS_VISIBLE) ||
@@ -667,15 +667,15 @@ void window_serialize(FILE *rsp, struct window *window, uint64_t flags)
         uint8_t ordered_in = 0;
         SLSWindowIsOrderedIn(g_connection, window->id, &ordered_in);
 
-        bool visible = ordered_in && !is_minimized && !window->application->is_hidden && (is_sticky || space_is_visible(sid));
+        bool visible = ordered_in && !is_minimised && !window->application->is_hidden && (is_sticky || space_is_visible(sid));
         fprintf(rsp, "\t\"is-visible\":%s", json_bool(visible));
         did_output = true;
     }
 
-    if (flags & WINDOW_PROPERTY_IS_MINIMIZED) {
+    if (flags & WINDOW_PROPERTY_IS_MINIMISED) {
         if (did_output) fprintf(rsp, ",\n");
 
-        fprintf(rsp, "\t\"is-minimized\":%s", json_bool(is_minimized));
+        fprintf(rsp, "\t\"is-minimized\":%s", json_bool(is_minimised));
         did_output = true;
     }
 
@@ -798,7 +798,7 @@ bool window_can_resize(struct window *window)
     return window_check_flag(window, WINDOW_RESIZABLE);
 }
 
-bool window_can_minimize(struct window *window)
+bool window_can_minimise(struct window *window)
 {
     Boolean result;
     if (AXUIElementIsAttributeSettable(window->ref, kAXMinimizedAttribute, &result) != kAXErrorSuccess) {
@@ -814,7 +814,7 @@ bool window_is_undersized(struct window *window)
     return false;
 }
 
-static bool window_is_minimized(struct window *window)
+static bool window_is_minimised(struct window *window)
 {
     Boolean result = 0;
     CFTypeRef value;
@@ -1109,8 +1109,8 @@ struct window *window_create(struct application *application, AXUIElementRef win
         window_set_flag(window, WINDOW_SHADOW);
     }
 
-    if (window_is_minimized(window)) {
-        window_set_flag(window, WINDOW_MINIMIZE);
+    if (window_is_minimised(window)) {
+        window_set_flag(window, WINDOW_MINIMISE);
     }
 
     if (window_ax_can_move(window)) {
