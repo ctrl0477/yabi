@@ -13,9 +13,17 @@ It uses the `yabi` binary and CLI to let you control your windows, spaces and di
 
 The primary function of yabi is binary space partitioning (BSP) tiling window management; automatically modifying your window layout to allow you to focus on the content of your windows without distractions.
 Core features include BSP/stack/float layouts, focus-follows-mouse, rules and signals, and animation-free space switching—all with macOS System Integrity Protection enabled.
-To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support, the SIP-disabling scripting addition, and non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, scratchpads, and insert feedback overlays). Existing upstream `yabairc` configurations that set those removed options should remove those lines.
+To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support, the SIP-disabling scripting addition, and non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, scratchpads, and insert feedback overlays). Existing upstream yabai (`yabairc`) configurations that set those removed options should remove those lines.
 
 ## Installation and Configuration
+
+### Homebrew
+
+Install from the `ctrl0477/tap` Homebrew tap:
+
+```sh
+brew install ctrl0477/tap/yabi
+```
 
 ### Pre-built release
 
@@ -48,7 +56,7 @@ Make sure you fulfil all of them before filing an issue.
 
 |Requirement|Note|
 |-:|:-|
-|Operating&nbsp;System&nbsp;Apple Silicon|Sequoia 15.0+, Tahoe 26.0+, and Golden Gate 27.0+ is supported.|
+|Operating&nbsp;System&nbsp;Apple Silicon|Sequoia 15.0+, Tahoe 26.0+, and Golden Gate 27.0+ are supported.|
 |Accessibility&nbsp;API|yabi must be given permission to utilise the Accessibility API and will request access upon launch. The application must be restarted after access has been granted.|
 |System&nbsp;Settings&nbsp;(macOS 15.x, 26.x, 27.x)|In the Desktop & Dock tab, inside the Mission Control pane, the setting "Displays have separate Spaces" must be enabled.|
 

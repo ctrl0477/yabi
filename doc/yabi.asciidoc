@@ -462,10 +462,10 @@ This AX-reference can only be retrieved when the space that the window is visibl
 If windows are already opened on inactive spaces when yabi is launched, yabi will attempt to detect +
 these using a workaround, and for most applications and windows this will work. Some windows are not +
 detected using this method, and for those windows yabi will retrieve a limited amount of information, +
-until the window that space belongs to becomes active -- yabi window commands will NOT WORK for these windows. +
+until the space that window belongs to becomes active -- yabi window commands will NOT WORK for these windows. +
 These windows can be identified by looking at the `has-ax-reference` property. Once the space that the window +
 belongs to becomes active, yabi will automatically create an AX-reference. The queries will from that point +
-forwards contain complete information, and the window  can be used with yabi window commands.
+forwards contain complete information, and the window can be used with yabi window commands.
 
 The properties that contain incorrect information for windows with `has-ax-reference: false` are as follows:
 ----
@@ -714,7 +714,7 @@ EVENT
     Passes one argument: $YABI_MISSION_CONTROL_MODE
 
 *dock_did_change_pref*::
-    Triggered when the macOS Dock preferences changes.
+    Triggered when the macOS Dock preferences change.
 
 *dock_did_restart*::
     Triggered when Dock.app restarts.
