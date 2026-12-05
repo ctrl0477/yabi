@@ -55,7 +55,15 @@ archive: man install sign icon
 	rm -rf $(ARCH_PATH)
 
 sign:
-	codesign -fs "yabai-cert" $(BUILD_PATH)/yabai
+	@cert="$(CODESIGN_CERT)"; \
+	if [ -z "$$cert" ]; then \
+		if security find-identity -v -p codesigning 2>/dev/null | grep -q '"yabai-cert"'; then \
+			cert="yabai-cert"; \
+		else \
+			cert="-"; \
+		fi; \
+	fi; \
+	codesign -fs "$$cert" $(BUILD_PATH)/yabai
 
 clean-build:
 	rm -rf $(BUILD_PATH)
@@ -66,3 +74,4 @@ clean: clean-build
 $(BUILD_PATH)/yabai: $(YABAI_SRC)
 	mkdir -p $(BUILD_PATH)
 	xcrun clang $^ $(BUILD_FLAGS) $(CLI_FLAGS) $(FRAMEWORK_PATH) $(FRAMEWORK) -o $@
+	codesign -fs - $@
