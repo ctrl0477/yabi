@@ -28,7 +28,7 @@ Synopsis
 Description
 -----------
 
-*yabai* is a tiling window manager for macOS based on binary space partitioning.
+*yabai* (provided by *yabi*) is a streamlined tiling window manager for Apple Silicon Macs (macOS 15+) based on binary space partitioning.
 
 Options
 -------

@@ -3,7 +3,7 @@
   <img width="75%" src="assets/banner/banner.svg" alt="Banner">
 </p>
 <p align="center">
-  <b>yabi — Tiling window management for the Mac (a fork of <a href="https://github.com/asmvik/yabai">yabai</a>).</b>
+  <b>yabi — Streamlined tiling window management for Apple Silicon Macs (a fork of <a href="https://github.com/asmvik/yabai">yabai</a>).</b>
 </p>
 <p align="center">
   <a href="https://github.com/ctrl0477/yabi/blob/main/LICENSE">
@@ -27,11 +27,12 @@
 
 <img align="right" width="40%" src="assets/screenshot.png" alt="Screenshot">
 
-**yabi** is a fork of [&nearr;&nbsp;yabai][gh-yabai], a window management utility designed to work as an extension to the built-in window manager of macOS.
-It remains drop-in compatible with upstream `yabai` (using the `yabai` binary and CLI) and allows you to control your windows, spaces and displays freely, with optional user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
+**yabi** is a streamlined, Apple Silicon–only fork of [&nearr;&nbsp;yabai][gh-yabai] for macOS 15 (Sequoia) and newer, designed to work as an extension to the built-in window manager of macOS.
+It uses the `yabai` binary and CLI to let you control your windows, spaces and displays freely, with optional user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
 
-The primary function of yabai is tiling window management; automatically modifying your window layout using a binary space partitioning algorithm to allow you to focus on the content of your windows without distractions.
-Additional features include focus-follows-mouse, disabling animations for switching spaces, creating spaces past the limit of 16 spaces, and much more.
+The primary function of yabi is binary space partitioning (BSP) tiling window management; automatically modifying your window layout to allow you to focus on the content of your windows without distractions.
+Core features include BSP/stack/float layouts, focus-follows-mouse, rules and signals, disabling space-switch animations, and creating spaces past macOS's limit of 16 spaces.
+To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support as well as non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, scratchpads, and insert feedback overlays). Existing upstream `yabairc` configurations that set those removed options should remove those lines.
 
 ## Installation and Configuration
 

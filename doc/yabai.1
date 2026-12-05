@@ -2,12 +2,12 @@
 .\"     Title: yabai
 .\"    Author: [see the "AUTHOR(S)" section]
 .\" Generator: Asciidoctor 2.0.26
-.\"      Date: 2026-12-05
+.\"      Date: 2026-12-06
 .\"    Manual: Yabai Manual
 .\"    Source: Yabai
 .\"  Language: English
 .\"
-.TH "YABAI" "1" "2026-12-05" "Yabai" "Yabai Manual"
+.TH "YABAI" "1" "2026-12-06" "Yabai" "Yabai Manual"
 .ie \n(.g .ds Aq \(aq
 .el       .ds Aq '
 .ss \n[.ss] 0
@@ -34,7 +34,7 @@ yabai \- window manager
 \fByabai\fP [\fB\-\-load\-sa\fP|\fB\-\-uninstall\-sa\fP|\fB\-\-install\-service\fP|\fB\-\-uninstall\-service\fP|\fB\-\-start\-service\fP|\fB\-\-restart\-service\fP|\fB\-\-stop\-service\fP|\fB\-\-message\fP,\fB\-m\fP \fImsg\fP|\fB\-\-config\fP,\fB\-c\fP \fIconfig_file\fP|\fB\-\-verbose\fP,\fB\-V\fP|\fB\-\-version\fP,\fB\-v\fP|\fB\-\-help\fP,\fB\-h\fP]
 .SH "DESCRIPTION"
 .sp
-\fByabai\fP is a tiling window manager for macOS based on binary space partitioning.
+\fByabai\fP (provided by \fByabi\fP) is a streamlined tiling window manager for Apple Silicon Macs (macOS 15+) based on binary space partitioning.
 .SH "OPTIONS"
 .sp
 \fB\-\-load\-sa\fP
@@ -145,14 +145,6 @@ WINDOW_SEL\&  := prev | next | first | last | recent | mouse | largest | smalles
 DISPLAY_SEL := prev | next | first | last | recent | mouse | DIR_SEL | <arrangement index (1\-based)> | LABEL
 
 SPACE_SEL\&   := prev | next | first | last | recent | mouse | <mission\-control index (1\-based)> | LABEL
-
-EASING\&      := ease_in_sine\&  | ease_out_sine\&  | ease_in_out_sine\&  |
-               ease_in_quad\&  | ease_out_quad\&  | ease_in_out_quad\&  |
-               ease_in_cubic | ease_out_cubic | ease_in_out_cubic |
-               ease_in_quart | ease_out_quart | ease_in_out_quart |
-               ease_in_quint | ease_out_quint | ease_in_out_quint |
-               ease_in_expo\&  | ease_out_expo\&  | ease_in_out_expo\&  |
-               ease_in_circ\&  | ease_out_circ\&  | ease_in_out_circ
 .fam
 .fi
 .if n .RE
@@ -250,68 +242,6 @@ Bypass macOS space animation when an application or window on an inactive space 
 You should only enable this if you do NOT use the scripting addition.
 .br
 The scripting addition implements the same functionality in a more robust way.
-.RE
-.sp
-\fBwindow_shadow\fP [\fI<BOOL_SEL>|float\fP]
-.RS 4
-Draw shadow for windows.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fBwindow_opacity\fP [\fI<BOOL_SEL>\fP]
-.RS 4
-Enable opacity for windows.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fBwindow_opacity_duration\fP [\fI<FLOAT_SEL>\fP]
-.RS 4
-Duration of transition between active / normal opacity.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fBactive_window_opacity\fP [\fI<FLOAT_SEL>\fP]
-.RS 4
-Opacity of the focused window.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fBnormal_window_opacity\fP [\fI<FLOAT_SEL>\fP]
-.RS 4
-Opacity of an unfocused window.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fBwindow_animation_duration\fP [\fI<FLOAT_SEL>\fP]
-.RS 4
-Duration of window frame animation.
-.br
-If 0.0, the change in dimension is not animated.
-.br
-Requires Screen Recording permissions.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fBwindow_animation_easing\fP [\fI<EASING>\fP]
-.RS 4
-Easing function to use for window animations.
-.br
-See \c
-.URL "https://easings.net" "" ""
-for details.
-.RE
-.sp
-\fBinsert_feedback_color\fP [\fI0xAARRGGBB\fP]
-.RS 4
-Colour of the \fBwindow \-\-insert\fP message and mouse_drag selection.
-.br
-The purpose is to provide a visual preview of the new window frame.
 .RE
 .sp
 \fBsplit_ratio\fP [\fI<FLOAT_SEL>\fP]
@@ -514,7 +444,7 @@ Padding added at the sides of the selected space.
 Size of the gap that separates windows on the selected space.
 .RE
 .sp
-\fB\-\-toggle\fP \fIpadding|gap|mission\-control|show\-desktop\fP
+\fB\-\-toggle\fP \fIpadding|gap\fP
 .RS 4
 Toggle space setting on or off for the selected space.
 .RE
@@ -630,11 +560,11 @@ If type is \fIrel\fP the split ratio of the selected window is changed by \fIdr\
 A positive/negative delta will increase/decrease the size of the left\-child.
 .RE
 .sp
-\fB\-\-toggle\fP \fIfloat|sticky|pip|shadow|split|zoom\-parent|zoom\-fullscreen|windowed\-fullscreen|native\-fullscreen|expose|<LABEL>\fP
+\fB\-\-toggle\fP \fIfloat|sticky|split|zoom\-parent|zoom\-fullscreen|windowed\-fullscreen|native\-fullscreen\fP
 .RS 4
 Toggle the given property of the selected window.
 .br
-The following properties require System Integrity Protection to be partially disabled: sticky, pip, shadow, LABEL (scratchpad identifier) .
+The following properties require System Integrity Protection to be partially disabled: sticky.
 .RE
 .sp
 \fB\-\-sub\-layer\fP \fI<LAYER>\fP
@@ -644,17 +574,6 @@ Set the stacking sub\-layer of the selected window.
 The window will no longer be eligible for automatic change in sub\-layer when managed/unmanaged.
 .br
 Specify the value \fIauto\fP to reset back to normal and make it become automatically managed.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-opacity\fP \fI<FLOAT_SEL>\fP
-.RS 4
-Set the opacity of the selected window.
-.br
-The window will no longer be eligible for automatic change in opacity upon focus change.
-.br
-Specify the value \fI0.0\fP to reset back to full opacity and make it become automatically managed.
 .br
 System Integrity Protection must be partially disabled.
 .RE
@@ -669,27 +588,6 @@ System Integrity Protection must be partially disabled.
 \fB\-\-lower\fP [\fI<WINDOW_SEL>\fP]
 .RS 4
 Orders the selected window below the given window, or to the back within its layer.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
-\fB\-\-scratchpad\fP [\fI<LABEL>|recover\fP]
-.RS 4
-Unique identifier used to identify a window scratchpad.
-.br
-An identifier may only be assigned to a single window at any given time.
-.br
-A scratchpad window will automatically be treated as a (manage=off) floating window.
-.br
-If the scratchpad is already taken by another window, this assignment will fail.
-.br
-If the scratchpad is re\-assigned, the previous identifier will become available.
-.br
-If no value is given, the window will cease to be a scratchpad window.
-.br
-The special value \fIrecover\fP can be used to forcefully bring all scratchpad windows to the front.
-.br
-This can be useful if windows become inaccessible due to a restart or crash.
 .br
 System Integrity Protection must be partially disabled.
 .RE
@@ -792,7 +690,6 @@ WINDOW
     "pid": number,
     "app": string,
     "title": string,
-    "scratchpad": string,
     "frame": object {
         "x": number,
         "y": number,
@@ -808,14 +705,12 @@ WINDOW
     "sub\-level": number,
     "layer": string,
     "sub\-layer": string,
-    "opacity": number,
     "split\-type": string,
     "split\-child": string,
     "stack\-index": number,
     "can\-move": bool,
     "can\-resize": bool,
     "has\-focus": bool,
-    "has\-shadow": bool,
     "has\-parent\-zoom": bool,
     "has\-fullscreen\-zoom": bool,
     "has\-ax\-reference": bool,
@@ -871,7 +766,7 @@ If multiple rules specify a value for the same property, the latter rule will en
 .br
 If the display and space properties are both set, the space property will take precedence.
 .br
-The following properties require System Integrity Protection to be partially disabled: sticky, sub\-layer, opacity, scratchpad.
+The following properties require System Integrity Protection to be partially disabled: sticky, sub\-layer.
 .SS "General Syntax"
 .sp
 yabai \-m rule \fI<COMMAND>\fP
@@ -975,17 +870,6 @@ Specify the value \fIauto\fP to reset back to normal and make it become automati
 System Integrity Protection must be partially disabled.
 .RE
 .sp
-\fBopacity=\fI<FLOAT_SEL>\fP\fP
-.RS 4
-Set window opacity.
-.br
-The window will no longer be eligible for automatic change in opacity upon focus change.
-.br
-Specify the value \fI0.0\fP to reset back to full opacity and make it become automatically managed.
-.br
-System Integrity Protection must be partially disabled.
-.RE
-.sp
 \fBnative\-fullscreen=\fI<BOOL_SEL>\fP\fP
 .RS 4
 Window should enter native macOS fullscreen mode.
@@ -994,19 +878,6 @@ Window should enter native macOS fullscreen mode.
 \fBgrid=\fI<rows>:<cols>:<start\-x>:<start\-y>:<width>:<height>\fP\fP
 .RS 4
 Set window frame based on a self\-defined grid.
-.RE
-.sp
-\fBscratchpad=\fI<LABEL>\fP\fP
-.RS 4
-Unique identifier used to identify a window scratchpad.
-.br
-An identifier may only be assigned to a single window at any given time.
-.br
-A scratchpad window will automatically be treated as a (manage=off) floating window.
-.br
-If this rule matches multiple windows, only the first window that matched will be assigned this scratchpad identifier.
-.br
-System Integrity Protection must be partially disabled.
 .RE
 .SS "DATAFORMAT"
 .sp
@@ -1023,14 +894,12 @@ System Integrity Protection must be partially disabled.
     "display": number,
     "space": number,
     "follow_space": bool,
-    "opacity": number,
     "manage": bool (optional),
     "sticky": bool (optional),
     "mouse_follows_focus": bool (optional),
     "sub\-layer": string,
     "native\-fullscreen": bool (optional),
     "grid": string,
-    "scratchpad": string,
     "one\-shot": bool,
     "flags": string
 }
