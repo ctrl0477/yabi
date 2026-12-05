@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [7.1.28] - 2026-12-05
+### Fixed
+- Ad-hoc code-sign the universal `yabai` binary on build and fall back to ad-hoc signing in `make sign` when `yabai-cert` is unavailable, ensuring both `arm64` and `x86_64` slices are signed with `Info.plist` bound so macOS Accessibility (TCC) permissions persist instead of prompting repeatedly.
+
 ## [7.1.27] - 2026-12-05
 ### Fixed
 - Instant space switching with SIP enabled on macOS 27 (Golden Gate) by augmenting synthetic dock-swipe `CGEvent`s with the raw IOHID fluid touch gesture payload (field `4205`) and posting multi-space gesture steps back-to-back.
