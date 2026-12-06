@@ -44,10 +44,7 @@ uint32_t window_display_id(uint32_t wid)
     CFStringRef uuid_string = window_display_uuid(wid);
     if (!uuid_string) return 0;
 
-    CFUUIDRef uuid = CFUUIDCreateFromString(NULL, uuid_string);
-    int id = CGDisplayGetDisplayIDFromUUID(uuid);
-
-    CFRelease(uuid);
+    uint32_t id = display_id(uuid_string);
     CFRelease(uuid_string);
 
     return id;

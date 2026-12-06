@@ -26,16 +26,16 @@ struct table
 void table_init(struct table *table, int capacity, table_hash_func hash, table_compare_func cmp);
 void table_free(struct table *table);
 
-#define table_add(table, key, value) _table_add(table, key, sizeof(*key), value)
+#define table_add(table, key, value) _table_add(table, (key), sizeof(*(key)), value)
 void _table_add(struct table *table, void *key, int key_size, void *value);
 void table_remove(struct table *table, void *key);
 void *table_find(struct table *table, void *key);
 
 #define table_for(it, table, code) \
-    for (int i = 0; i < table.capacity; ++i) { \
-        for (struct bucket *bucket = table.buckets[i]; bucket; bucket = bucket->next) { \
-            if (!bucket->value) continue; \
-            it = bucket->value; \
+    for (int _tbl_i = 0; _tbl_i < (table).capacity; ++_tbl_i) { \
+        for (struct bucket *_tbl_bucket = (table).buckets[_tbl_i]; _tbl_bucket; _tbl_bucket = _tbl_bucket->next) { \
+            if (!_tbl_bucket->value) continue; \
+            it = _tbl_bucket->value; \
             code; \
         } \
     }
@@ -45,17 +45,24 @@ void *table_find(struct table *table, void *key);
 #ifdef HASHTABLE_IMPLEMENTATION
 void table_init(struct table *table, int capacity, table_hash_func hash, table_compare_func cmp)
 {
+    if (capacity <= 0) capacity = 16;
+
     table->count = 0;
     table->capacity = capacity;
     table->max_load = 0.75f;
     table->hash = hash;
     table->cmp = cmp;
-    table->buckets = malloc(sizeof(struct bucket *) * capacity);
-    memset(table->buckets, 0, sizeof(struct bucket *) * capacity);
+    table->buckets = calloc((size_t)capacity, sizeof(struct bucket *));
+    if (!table->buckets) {
+        fprintf(stderr, "fatal error: out of memory allocating hash table buckets\n");
+        exit(EXIT_FAILURE);
+    }
 }
 
 void table_free(struct table *table)
 {
+    if (!table->buckets) return;
+
     for (int i = 0; i < table->capacity; ++i) {
         struct bucket *next, *bucket = table->buckets[i];
         while (bucket) {
@@ -66,16 +73,16 @@ void table_free(struct table *table)
         }
     }
 
-    if (table->buckets) {
-        free(table->buckets);
-        table->buckets = NULL;
-    }
+    free(table->buckets);
+    table->buckets = NULL;
+    table->count = 0;
+    table->capacity = 0;
 }
 
 static struct bucket **
 table_get_bucket(struct table *table, void *key)
 {
-    struct bucket **bucket = table->buckets + (table->hash(key) % table->capacity);
+    struct bucket **bucket = table->buckets + (table->hash(key) % (unsigned long)table->capacity);
     while (*bucket) {
         if (table->cmp((*bucket)->key, key)) {
             break;
@@ -90,24 +97,22 @@ table_rehash(struct table *table)
 {
     struct bucket **old_buckets = table->buckets;
     int old_capacity = table->capacity;
+    int new_capacity = 2 * old_capacity;
 
-    table->count = 0;
-    table->capacity = 2 * table->capacity;
-    table->buckets = malloc(sizeof(struct bucket *) * table->capacity);
-    memset(table->buckets, 0, sizeof(struct bucket *) * table->capacity);
+    struct bucket **new_buckets = calloc((size_t)new_capacity, sizeof(struct bucket *));
+    if (!new_buckets) return;
+
+    table->capacity = new_capacity;
+    table->buckets = new_buckets;
 
     for (int i = 0; i < old_capacity; ++i) {
-        struct bucket *next_bucket, *old_bucket = old_buckets[i];
-        while (old_bucket) {
-            struct bucket **new_bucket = table_get_bucket(table, old_bucket->key);
-            *new_bucket = malloc(sizeof(struct bucket));
-            (*new_bucket)->key = old_bucket->key;
-            (*new_bucket)->value = old_bucket->value;
-            (*new_bucket)->next = NULL;
-            ++table->count;
-            next_bucket = old_bucket->next;
-            free(old_bucket);
-            old_bucket = next_bucket;
+        struct bucket *bucket = old_buckets[i];
+        while (bucket) {
+            struct bucket *next = bucket->next;
+            unsigned long idx = table->hash(bucket->key) % (unsigned long)new_capacity;
+            bucket->next = new_buckets[idx];
+            new_buckets[idx] = bucket;
+            bucket = next;
         }
     }
 
@@ -122,11 +127,20 @@ void _table_add(struct table *table, void *key, int key_size, void *value)
             (*bucket)->value = value;
         }
     } else {
-        *bucket = malloc(sizeof(struct bucket));
-        (*bucket)->key = malloc(key_size);
-        (*bucket)->value = value;
-        memcpy((*bucket)->key, key, key_size);
-        (*bucket)->next = NULL;
+        struct bucket *new_bucket = malloc(sizeof(struct bucket));
+        void *new_key = malloc((size_t)key_size);
+        if (!new_bucket || !new_key) {
+            free(new_bucket);
+            free(new_key);
+            fprintf(stderr, "fatal error: out of memory allocating hash table entry\n");
+            exit(EXIT_FAILURE);
+        }
+
+        new_bucket->key = new_key;
+        new_bucket->value = value;
+        memcpy(new_bucket->key, key, (size_t)key_size);
+        new_bucket->next = NULL;
+        *bucket = new_bucket;
         ++table->count;
 
         float load = (1.0f * table->count) / table->capacity;

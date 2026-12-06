@@ -90,7 +90,7 @@ CFStringRef display_manager_active_display_uuid(void)
 uint32_t display_manager_active_display_id(void)
 {
     CFStringRef uuid = display_manager_active_display_uuid();
-    assert(uuid);
+    if (!uuid) return 0;
 
     uint32_t result = display_id(uuid);
     CFRelease(uuid);
@@ -194,6 +194,7 @@ CFStringRef display_manager_arrangement_display_uuid(int arrangement)
 {
     CFStringRef result = NULL;
     CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
+    if (!displays) return NULL;
 
     int count = CFArrayGetCount(displays);
     int index = arrangement - 1;
@@ -407,6 +408,8 @@ out:
 void display_manager_set_active_display_id(uint32_t did)
 {
     CFStringRef uuid = display_uuid(did);
+    if (!uuid) return;
+
     SLSSetActiveMenuBarDisplayIdentifier(g_connection, uuid, uuid);
     CFRelease(uuid);
 }

@@ -913,6 +913,8 @@ void view_clear(struct view *view)
 
 void view_destroy(struct view *view)
 {
+    if (!view) return;
+
     if (view->root) {
         window_node_destroy(view->root);
     }
@@ -920,4 +922,6 @@ void view_destroy(struct view *view)
     if (view->uuid) {
         CFRelease(view->uuid);
     }
+
+    free(view);
 }

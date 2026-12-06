@@ -676,35 +676,29 @@ uint64_t space_manager_active_space(void)
 void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list, int window_count)
 {
     if (SLSPerformAsynchronousBridgedWindowManagementOperation) {
-        CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
         Class cls = objc_getClass("SLSBridgedMoveWindowsToManagedSpaceOperation");
-        SEL sel = sel_registerName("initWithWindows:spaceID:");
-        id operation = ((id (*)(id, SEL, id, uint64_t))objc_msgSend)([cls alloc], sel, (__bridge id)window_list_ref, sid);
-        SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
-        [operation release];
-        CFRelease(window_list_ref);
-    } else {
-        SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
-        SLSSetWindowListWorkspace(g_connection, window_list, window_count, 0x79616265);
-        SLSSpaceSetCompatID(g_connection, sid, 0x0);
+        if (cls) {
+            CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
+            SEL sel = sel_registerName("initWithWindows:spaceID:");
+            id operation = ((id (*)(id, SEL, id, uint64_t))objc_msgSend)([cls alloc], sel, (__bridge id)window_list_ref, sid);
+            if (operation) {
+                SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
+                [operation release];
+            }
+            CFRelease(window_list_ref);
+            return;
+        }
     }
+
+    SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
+    SLSSetWindowListWorkspace(g_connection, window_list, window_count, 0x79616265);
+    SLSSpaceSetCompatID(g_connection, sid, 0x0);
 }
 
 void space_manager_move_window_to_space(uint64_t sid, struct window *window)
 {
-    if (SLSPerformAsynchronousBridgedWindowManagementOperation) {
-        CFArrayRef window_list_ref = cfarray_of_cfnumbers(&window->id, sizeof(uint32_t), 1, kCFNumberSInt32Type);
-        Class cls = objc_getClass("SLSBridgedMoveWindowsToManagedSpaceOperation");
-        SEL sel = sel_registerName("initWithWindows:spaceID:");
-        id operation = ((id (*)(id, SEL, id, uint64_t))objc_msgSend)([cls alloc], sel, (__bridge id)window_list_ref, sid);
-        SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
-        [operation release];
-        CFRelease(window_list_ref);
-    } else {
-        SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
-        SLSSetWindowListWorkspace(g_connection, &window->id, 1, 0x79616265);
-        SLSSpaceSetCompatID(g_connection, sid, 0x0);
-    }
+    if (!window) return;
+    space_manager_move_window_list_to_space(sid, &window->id, 1);
 }
 
 static enum space_op_error space_manager_swap_space_with_space_on_display(uint64_t a_sid, uint64_t b_sid)
@@ -717,6 +711,7 @@ static enum space_op_error space_manager_swap_space_with_space_on_display(uint64
 
     struct view *a_view = table_find(&g_space_manager.view, &a_sid);
     struct view *b_view = table_find(&g_space_manager.view, &b_sid);
+    if (!a_view || !b_view) return SPACE_OP_ERROR_SAME_SPACE;
 
     table_remove(&g_space_manager.view, &a_sid);
     table_remove(&g_space_manager.view, &b_sid);

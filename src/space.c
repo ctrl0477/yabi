@@ -5,10 +5,7 @@ inline uint32_t space_display_id(uint64_t sid)
     CFStringRef uuid_string = SLSCopyManagedDisplayForSpace(g_connection, sid);
     if (!uuid_string) return 0;
 
-    CFUUIDRef uuid = CFUUIDCreateFromString(NULL, uuid_string);
-    uint32_t id = CGDisplayGetDisplayIDFromUUID(uuid);
-
-    CFRelease(uuid);
+    uint32_t id = display_id(uuid_string);
     CFRelease(uuid_string);
 
     return id;
@@ -29,7 +26,16 @@ uint32_t *space_window_list_for_connection(uint64_t *space_list, int space_count
     if (!*count) goto out;
 
     CFTypeRef query = SLSWindowQueryWindows(g_connection, window_list_ref, *count);
+    if (!query) {
+        *count = 0;
+        goto out;
+    }
     CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
+    if (!iterator) {
+        CFRelease(query);
+        *count = 0;
+        goto out;
+    }
 
     int window_count = 0;
     window_list = ts_alloc_list(uint32_t, *count);

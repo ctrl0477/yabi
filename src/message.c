@@ -2234,11 +2234,18 @@ static bool parse_rule(FILE *rsp, char **message, struct rule *rule, struct toke
 
         if (string_equals(key, ARGUMENT_RULE_KEY_LABEL)) {
             if (exclusion) unsupported_exclusion = key;
+            free(rule->label);
             rule->label = string_copy(value);
         } else if (string_equals(key, ARGUMENT_RULE_KEY_APP)) {
             has_filter = true;
+            free(rule->app);
+            if (rule_check_flag(rule, RULE_APP_VALID)) {
+                regfree(&rule->app_regex);
+                rule_clear_flag(rule, RULE_APP_VALID);
+            }
             rule->app = string_copy(value);
             if (exclusion) rule_set_flag(rule, RULE_APP_EXCLUDE);
+            else rule_clear_flag(rule, RULE_APP_EXCLUDE);
             if (regcomp(&rule->app_regex, value, REG_EXTENDED) == 0) {
                 rule_set_flag(rule, RULE_APP_VALID);
             } else {
@@ -2247,8 +2254,14 @@ static bool parse_rule(FILE *rsp, char **message, struct rule *rule, struct toke
             }
         } else if (string_equals(key, ARGUMENT_RULE_KEY_TITLE)) {
             has_filter = true;
+            free(rule->title);
+            if (rule_check_flag(rule, RULE_TITLE_VALID)) {
+                regfree(&rule->title_regex);
+                rule_clear_flag(rule, RULE_TITLE_VALID);
+            }
             rule->title = string_copy(value);
             if (exclusion) rule_set_flag(rule, RULE_TITLE_EXCLUDE);
+            else rule_clear_flag(rule, RULE_TITLE_EXCLUDE);
             if (regcomp(&rule->title_regex, value, REG_EXTENDED) == 0) {
                 rule_set_flag(rule, RULE_TITLE_VALID);
             } else {
@@ -2257,8 +2270,14 @@ static bool parse_rule(FILE *rsp, char **message, struct rule *rule, struct toke
             }
         } else if (string_equals(key, ARGUMENT_RULE_KEY_ROLE)) {
             has_filter = true;
+            free(rule->role);
+            if (rule_check_flag(rule, RULE_ROLE_VALID)) {
+                regfree(&rule->role_regex);
+                rule_clear_flag(rule, RULE_ROLE_VALID);
+            }
             rule->role = string_copy(value);
             if (exclusion) rule_set_flag(rule, RULE_ROLE_EXCLUDE);
+            else rule_clear_flag(rule, RULE_ROLE_EXCLUDE);
             if (regcomp(&rule->role_regex, value, REG_EXTENDED) == 0) {
                 rule_set_flag(rule, RULE_ROLE_VALID);
             } else {
@@ -2267,8 +2286,14 @@ static bool parse_rule(FILE *rsp, char **message, struct rule *rule, struct toke
             }
         } else if (string_equals(key, ARGUMENT_RULE_KEY_SUBROLE)) {
             has_filter = true;
+            free(rule->subrole);
+            if (rule_check_flag(rule, RULE_SUBROLE_VALID)) {
+                regfree(&rule->subrole_regex);
+                rule_clear_flag(rule, RULE_SUBROLE_VALID);
+            }
             rule->subrole = string_copy(value);
             if (exclusion) rule_set_flag(rule, RULE_SUBROLE_EXCLUDE);
+            else rule_clear_flag(rule, RULE_SUBROLE_EXCLUDE);
             if (regcomp(&rule->subrole_regex, value, REG_EXTENDED) == 0) {
                 rule_set_flag(rule, RULE_SUBROLE_VALID);
             } else {
@@ -2450,8 +2475,14 @@ static void handle_domain_signal(FILE *rsp, struct token domain, char *message)
 
             if (string_equals(key, ARGUMENT_SIGNAL_KEY_LABEL)) {
                 if (exclusion) unsupported_exclusion = key;
+                free(signal.label);
                 signal.label = string_copy(value);
             } else if (string_equals(key, ARGUMENT_SIGNAL_KEY_APP)) {
+                free(signal.app);
+                if (signal.app_regex_valid) {
+                    regfree(&signal.app_regex);
+                    signal.app_regex_valid = false;
+                }
                 signal.app = string_copy(value);
                 signal.app_regex_exclude = exclusion;
                 signal.app_regex_valid = regcomp(&signal.app_regex, value, REG_EXTENDED) == 0;
@@ -2460,6 +2491,11 @@ static void handle_domain_signal(FILE *rsp, struct token domain, char *message)
                     did_parse = false;
                 }
             } else if (string_equals(key, ARGUMENT_SIGNAL_KEY_TITLE)) {
+                free(signal.title);
+                if (signal.title_regex_valid) {
+                    regfree(&signal.title_regex);
+                    signal.title_regex_valid = false;
+                }
                 signal.title = string_copy(value);
                 signal.title_regex_exclude = exclusion;
                 signal.title_regex_valid = regcomp(&signal.title_regex, value, REG_EXTENDED) == 0;
@@ -2482,6 +2518,7 @@ static void handle_domain_signal(FILE *rsp, struct token domain, char *message)
                 if (exclusion) unsupported_exclusion = key;
 
                 has_command = true;
+                free(signal.command);
                 signal.command = string_copy(value);
             } else if (string_equals(key, ARGUMENT_SIGNAL_KEY_EVENT)) {
                 if (exclusion) unsupported_exclusion = key;
@@ -2577,9 +2614,14 @@ static void *message_loop_run(void *context)
 
 bool message_loop_begin(char *socket_path)
 {
-    struct sockaddr_un socket_address;
+    struct sockaddr_un socket_address = {0};
     socket_address.sun_family = AF_UNIX;
-    snprintf(socket_address.sun_path, sizeof(socket_address.sun_path), "%s", socket_path);
+
+    int written = snprintf(socket_address.sun_path, sizeof(socket_address.sun_path), "%s", socket_path);
+    if (written < 0 || (size_t)written >= sizeof(socket_address.sun_path)) {
+        return false;
+    }
+
     unlink(socket_path);
 
     if ((g_message_loop.sockfd = socket(AF_UNIX, SOCK_STREAM, 0)) == -1) {
@@ -2587,21 +2629,32 @@ bool message_loop_begin(char *socket_path)
     }
 
     if (bind(g_message_loop.sockfd, (struct sockaddr *) &socket_address, sizeof(socket_address)) == -1) {
-        return false;
+        goto err;
     }
 
     if (chmod(socket_path, 0600) != 0) {
-        return false;
+        goto err;
     }
 
     if (listen(g_message_loop.sockfd, SOMAXCONN) == -1) {
-        return false;
+        goto err;
     }
 
-    fcntl(g_message_loop.sockfd, F_SETFD, FD_CLOEXEC | fcntl(g_message_loop.sockfd, F_GETFD));
+    int flags = fcntl(g_message_loop.sockfd, F_GETFD);
+    if (flags != -1) {
+        fcntl(g_message_loop.sockfd, F_SETFD, FD_CLOEXEC | flags);
+    }
 
     g_message_loop.is_running = true;
-    pthread_create(&g_message_loop.thread, NULL, &message_loop_run, NULL);
+    if (pthread_create(&g_message_loop.thread, NULL, &message_loop_run, NULL) != 0) {
+        g_message_loop.is_running = false;
+        goto err;
+    }
 
     return true;
+
+err:
+    close(g_message_loop.sockfd);
+    g_message_loop.sockfd = -1;
+    return false;
 }

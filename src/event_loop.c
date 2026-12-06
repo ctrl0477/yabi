@@ -350,6 +350,7 @@ static EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
         if (dt > 1500.0f) {
             CFTypeRef dummy = NULL;
             AXUIElementCopyAttributeValue(application->ref, CFSTR("__fence"), &dummy);
+            if (dummy) CFRelease(dummy);
         }
 
         if (__atomic_load_n(&__pending_window_focus, __ATOMIC_ACQUIRE) == false) {
@@ -960,7 +961,6 @@ static EVENT_HANDLER(SLS_SPACE_DESTROYED)
             space_manager_remove_label_for_space(&g_space_manager, sid);
             table_remove(&g_space_manager.view, &sid);
             view_destroy(view);
-            free(view);
             event_signal_push(SIGNAL_SPACE_DESTROYED, context);
         }
     }
@@ -1617,7 +1617,12 @@ bool event_loop_begin(struct event_loop *event_loop)
     if (!memory_pool_init(&event_loop->pool, KILOBYTES(512))) return false;
 
     event_loop->semaphore = dispatch_semaphore_create(0);
-    if (!event_loop->semaphore) return false;
+    if (!event_loop->semaphore) {
+        munmap(event_loop->pool.memory, event_loop->pool.size + (uint64_t)getpagesize());
+        event_loop->pool.memory = NULL;
+        event_loop->pool.size = 0;
+        return false;
+    }
 
     event_loop->head = memory_pool_push(&event_loop->pool, sizeof(struct event));
     event_loop->head->next = NULL;
@@ -1628,8 +1633,18 @@ bool event_loop_begin(struct event_loop *event_loop)
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_set_qos_class_np(&attr, QOS_CLASS_USER_INTERACTIVE, 0);
-    pthread_create(&event_loop->thread, &attr, &event_loop_run, event_loop);
+    int err = pthread_create(&event_loop->thread, &attr, &event_loop_run, event_loop);
     pthread_attr_destroy(&attr);
+
+    if (err != 0) {
+        event_loop->is_running = false;
+        dispatch_release(event_loop->semaphore);
+        event_loop->semaphore = NULL;
+        munmap(event_loop->pool.memory, event_loop->pool.size + (uint64_t)getpagesize());
+        event_loop->pool.memory = NULL;
+        event_loop->pool.size = 0;
+        return false;
+    }
 
     return true;
 }

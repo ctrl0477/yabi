@@ -26,9 +26,9 @@
     "    <key>KeepAlive</key>\n" \
     "    <dict>\n" \
     "        <key>SuccessfulExit</key>\n" \
-    " 	     <false/>\n" \
-    " 	     <key>Crashed</key>\n" \
-    " 	     <true/>\n" \
+    "        <false/>\n" \
+    "        <key>Crashed</key>\n" \
+    "        <true/>\n" \
     "    </dict>\n" \
     "    <key>StandardOutPath</key>\n" \
     "    <string>/tmp/yabi_%s.out.log</string>\n" \
@@ -57,24 +57,51 @@ static int safe_exec(char *const argv[], bool suppress_output)
     posix_spawn_file_actions_init(&actions);
 
     if (suppress_output) {
-        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY|O_APPEND, 0);
-        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY|O_APPEND, 0);
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY | O_APPEND, 0);
+        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY | O_APPEND, 0);
     }
 
     int status = posix_spawn(&pid, argv[0], &actions, NULL, argv, NULL);
-    if (status) return 1;
+    posix_spawn_file_actions_destroy(&actions);
+    if (status != 0) return 1;
 
-    while ((waitpid(pid, &status, 0) == -1) && (errno == EINTR)) {
+    pid_t waited;
+    while ((waited = waitpid(pid, &status, 0)) == -1 && errno == EINTR) {
         usleep(1000);
     }
+    if (waited == -1) return 1;
 
-    if (WIFSIGNALED(status)) {
+    if (WIFSIGNALED(status) || WIFSTOPPED(status)) {
         return 1;
-    } else if (WIFSTOPPED(status)) {
-        return 1;
-    } else {
-        return WEXITSTATUS(status);
     }
+
+    return WEXITSTATUS(status);
+}
+
+static char *xml_escape_alloc(const char *s)
+{
+    size_t len = 0;
+    for (const char *p = s; *p; ++p) {
+        if (*p == '&')      len += 5;
+        else if (*p == '<') len += 4;
+        else if (*p == '>') len += 4;
+        else                len += 1;
+    }
+
+    char *out = malloc(len + 1);
+    if (!out) {
+        error("yabi: could not allocate memory for xml-escaped string! abort..\n");
+    }
+
+    char *dst = out;
+    for (const char *p = s; *p; ++p) {
+        if (*p == '&')      { memcpy(dst, "&amp;", 5); dst += 5; }
+        else if (*p == '<') { memcpy(dst, "&lt;",  4); dst += 4; }
+        else if (*p == '>') { memcpy(dst, "&gt;",  4); dst += 4; }
+        else                { *dst++ = *p; }
+    }
+    *dst = '\0';
+    return out;
 }
 
 static char *populate_plist_path(void)
@@ -86,14 +113,21 @@ static char *populate_plist_path(void)
         error("yabi: unable to retrieve home directory! abort..\n");
     }
 
-    int size = strlen(_PATH_YABI_PLIST)-2 + strlen(home) + 1;
+    int needed = snprintf(NULL, 0, _PATH_YABI_PLIST, home);
+    if (needed < 0) {
+        free(home);
+        error("yabi: could not format plist path! abort..\n");
+    }
+
+    size_t size = (size_t)needed + 1;
     char *result = malloc(size);
     if (!result) {
+        free(home);
         error("yabi: could not allocate memory for plist path! abort..\n");
     }
 
-    memset(result, 0, size);
     snprintf(result, size, _PATH_YABI_PLIST, home);
+    free(home);
 
     return result;
 }
@@ -110,60 +144,86 @@ static char *populate_plist(int *length)
         error("yabi: 'env PATH' not set! abort..\n");
     }
 
-    char exe_path[4096];
+    char exe_path[PATH_MAX];
     unsigned int exe_path_size = sizeof(exe_path);
     if (_NSGetExecutablePath(exe_path, &exe_path_size) < 0) {
         error("yabi: unable to retrieve path of executable! abort..\n");
     }
 
-    int size = strlen(_YABI_PLIST)-8 + strlen(exe_path) + strlen(path_env) + (2*strlen(user)) + 1;
+    char *esc_exe  = xml_escape_alloc(exe_path);
+    char *esc_path = xml_escape_alloc(path_env);
+    char *esc_user = xml_escape_alloc(user);
+
+    int needed = snprintf(NULL, 0, _YABI_PLIST, esc_exe, esc_path, esc_user, esc_user);
+    if (needed < 0) {
+        free(esc_exe);
+        free(esc_path);
+        free(esc_user);
+        error("yabi: could not format plist contents! abort..\n");
+    }
+
+    size_t size = (size_t)needed + 1;
     char *result = malloc(size);
     if (!result) {
+        free(esc_exe);
+        free(esc_path);
+        free(esc_user);
         error("yabi: could not allocate memory for plist contents! abort..\n");
     }
 
-    memset(result, 0, size);
-    snprintf(result, size, _YABI_PLIST, exe_path, path_env, user, user);
-    *length = size-1;
+    snprintf(result, size, _YABI_PLIST, esc_exe, esc_path, esc_user, esc_user);
+    *length = needed;
+
+    free(esc_exe);
+    free(esc_path);
+    free(esc_user);
 
     return result;
 }
 
 static inline void ensure_directory_exists(char *yabi_plist_path)
 {
-    //
-    // NOTE(asmvik): Temporarily remove filename.
-    // We know the filepath will contain a slash, as
-    // it is controlled by us, so don't bother checking
-    // the result..
-    //
-
     char *last_slash = strrchr(yabi_plist_path, '/');
+    if (!last_slash) return;
+
     *last_slash = '\0';
 
     if (!directory_exists(yabi_plist_path)) {
         mkdir(yabi_plist_path, 0755);
     }
 
-    //
-    // NOTE(asmvik): Restore original filename.
-    //
-
     *last_slash = '/';
+}
+
+static void format_service_targets(char *service_target, size_t service_size, char *domain_target, size_t domain_size)
+{
+    uid_t uid = getuid();
+    if (service_target) snprintf(service_target, service_size, "gui/%u/%s", (unsigned)uid, _NAME_YABI_PLIST);
+    if (domain_target)  snprintf(domain_target, domain_size, "gui/%u", (unsigned)uid);
+}
+
+static bool service_is_bootstrapped(const char *service_target)
+{
+    const char *const print_args[] = { _PATH_LAUNCHCTL, "print", service_target, NULL };
+    return safe_exec((char *const *)print_args, true) == 0;
 }
 
 static int service_install_internal(char *yabi_plist_path)
 {
-    int yabi_plist_length;
+    int yabi_plist_length = 0;
     char *yabi_plist = populate_plist(&yabi_plist_length);
     ensure_directory_exists(yabi_plist_path);
 
     FILE *handle = fopen(yabi_plist_path, "w");
-    if (!handle) return 1;
+    if (!handle) {
+        free(yabi_plist);
+        return 1;
+    }
 
-    size_t bytes = fwrite(yabi_plist, yabi_plist_length, 1, handle);
+    size_t bytes = fwrite(yabi_plist, (size_t)yabi_plist_length, 1, handle);
     int result = bytes == 1 ? 0 : 1;
     fclose(handle);
+    free(yabi_plist);
 
     return result;
 }
@@ -176,7 +236,9 @@ static int service_install(void)
         error("yabi: service file '%s' is already installed! abort..\n", yabi_plist_path);
     }
 
-    return service_install_internal(yabi_plist_path);
+    int result = service_install_internal(yabi_plist_path);
+    free(yabi_plist_path);
+    return result;
 }
 
 static int service_uninstall(void)
@@ -187,7 +249,9 @@ static int service_uninstall(void)
         error("yabi: service file '%s' is not installed! abort..\n", yabi_plist_path);
     }
 
-    return unlink(yabi_plist_path) == 0 ? 0 : 1;
+    int result = unlink(yabi_plist_path) == 0 ? 0 : 1;
+    free(yabi_plist_path);
+    return result;
 }
 
 static int service_start(void)
@@ -196,55 +260,31 @@ static int service_start(void)
     if (!file_exists(yabi_plist_path)) {
         warn("yabi: service file '%s' is not installed! attempting installation..\n", yabi_plist_path);
 
-        int result = service_install_internal(yabi_plist_path);
-        if (result) {
+        int install_result = service_install_internal(yabi_plist_path);
+        if (install_result) {
             error("yabi: service file '%s' could not be installed! abort..\n", yabi_plist_path);
         }
     }
 
     char service_target[MAXLEN];
-    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABI_PLIST);
-
     char domain_target[MAXLEN];
-    snprintf(domain_target, sizeof(domain_target), "gui/%d", getuid());
+    format_service_targets(service_target, sizeof(service_target), domain_target, sizeof(domain_target));
 
-    //
-    // NOTE(asmvik): Check if service is bootstrapped
-    //
+    int result;
+    if (!service_is_bootstrapped(service_target)) {
+        // Service is not bootstrapped and could be disabled; enable before bootstrapping.
+        const char *const enable_args[] = { _PATH_LAUNCHCTL, "enable", service_target, NULL };
+        safe_exec((char *const *)enable_args, false);
 
-    const char *const args[] = { _PATH_LAUNCHCTL, "print", service_target, NULL };
-    int is_bootstrapped = safe_exec((char *const*)args, true);
-
-    if (is_bootstrapped != 0) {
-
-        //
-        // NOTE(asmvik): Service is not bootstrapped and could be disabled.
-        // There is no way to query if the service is disabled, and we cannot
-        // bootstrap a disabled service. Try to enable the service. This will be
-        // a no-op if the service is already enabled.
-        //
-
-        const char *const args[] = { _PATH_LAUNCHCTL, "enable", service_target, NULL };
-        safe_exec((char *const*)args, false);
-
-        //
-        // NOTE(asmvik): Bootstrap service into the target domain.
-        // This will also start the program **iff* RunAtLoad is set to true.
-        //
-
-        const char *const args2[] = { _PATH_LAUNCHCTL, "bootstrap", domain_target, yabi_plist_path, NULL };
-        return safe_exec((char *const*)args2, false);
+        const char *const bootstrap_args[] = { _PATH_LAUNCHCTL, "bootstrap", domain_target, yabi_plist_path, NULL };
+        result = safe_exec((char *const *)bootstrap_args, false);
     } else {
-
-        //
-        // NOTE(asmvik): The service has already been bootstrapped.
-        // Tell the bootstrapped service to launch immediately; it is an
-        // error to bootstrap a service that has already been bootstrapped.
-        //
-
-        const char *const args[] = { _PATH_LAUNCHCTL, "kickstart", service_target, NULL };
-        return safe_exec((char *const*)args, false);
+        const char *const kickstart_args[] = { _PATH_LAUNCHCTL, "kickstart", service_target, NULL };
+        result = safe_exec((char *const *)kickstart_args, false);
     }
+
+    free(yabi_plist_path);
+    return result;
 }
 
 static int service_restart(void)
@@ -255,10 +295,12 @@ static int service_restart(void)
     }
 
     char service_target[MAXLEN];
-    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABI_PLIST);
+    format_service_targets(service_target, sizeof(service_target), NULL, 0);
 
-    const char *const args[] = { _PATH_LAUNCHCTL, "kickstart", "-k", service_target, NULL };
-    return safe_exec((char *const*)args, false);
+    const char *const kickstart_args[] = { _PATH_LAUNCHCTL, "kickstart", "-k", service_target, NULL };
+    int result = safe_exec((char *const *)kickstart_args, false);
+    free(yabi_plist_path);
+    return result;
 }
 
 static int service_stop(void)
@@ -269,46 +311,23 @@ static int service_stop(void)
     }
 
     char service_target[MAXLEN];
-    snprintf(service_target, sizeof(service_target), "gui/%d/%s", getuid(), _NAME_YABI_PLIST);
-
     char domain_target[MAXLEN];
-    snprintf(domain_target, sizeof(domain_target), "gui/%d", getuid());
+    format_service_targets(service_target, sizeof(service_target), domain_target, sizeof(domain_target));
 
-    //
-    // NOTE(asmvik): Check if service is bootstrapped
-    //
-
-    const char *const args[] = { _PATH_LAUNCHCTL, "print", service_target, NULL };
-    int is_bootstrapped = safe_exec((char *const*)args, true);
-
-    if (is_bootstrapped != 0) {
-
-        //
-        // NOTE(asmvik): Service is not bootstrapped, but the program
-        // could still be running an instance that was started **while the service
-        // was bootstrapped**, so we tell it to stop said service.
-        //
-
-        const char *const args[] = { _PATH_LAUNCHCTL, "kill", "SIGTERM", service_target, NULL };
-        return safe_exec((char *const*)args, false);
+    int result;
+    if (!service_is_bootstrapped(service_target)) {
+        const char *const kill_args[] = { _PATH_LAUNCHCTL, "kill", "SIGTERM", service_target, NULL };
+        result = safe_exec((char *const *)kill_args, false);
     } else {
+        const char *const bootout_args[] = { _PATH_LAUNCHCTL, "bootout", domain_target, yabi_plist_path, NULL };
+        safe_exec((char *const *)bootout_args, false);
 
-        //
-        // NOTE(asmvik): Service is bootstrapped; we stop a potentially
-        // running instance of the program and unload the service, making it
-        // not trigger automatically in the future.
-        //
-        // This is NOT the same as disabling the service, which will prevent
-        // it from being boostrapped in the future (without explicitly re-enabling
-        // it first).
-        //
-
-        const char *const args[] = { _PATH_LAUNCHCTL, "bootout", domain_target, yabi_plist_path, NULL };
-        safe_exec((char *const*)args, false);
-
-        const char *const args2[] = { _PATH_LAUNCHCTL, "disable", service_target, NULL };
-        return safe_exec((char *const*)args2, false);
+        const char *const disable_args[] = { _PATH_LAUNCHCTL, "disable", service_target, NULL };
+        result = safe_exec((char *const *)disable_args, false);
     }
+
+    free(yabi_plist_path);
+    return result;
 }
 
 #endif
