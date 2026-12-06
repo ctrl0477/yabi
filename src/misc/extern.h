@@ -65,10 +65,13 @@ extern CGError SLSSetWindowListWorkspace(int cid, uint32_t *window_list, int win
 
 enum sls_connection_event
 {
-    SLS_EVENT_WINDOW_DESTROYED = 804,
-    SLS_EVENT_CMD_TAB          = 1202,
-    SLS_EVENT_SPACE_CREATED    = 1327,
-    SLS_EVENT_SPACE_DESTROYED  = 1328
+    SLS_EVENT_WINDOW_DESTROYED   = 804,
+    SLS_EVENT_WINDOW_VISIBLE     = 815,
+    SLS_EVENT_CMD_TAB            = 1202,
+    SLS_EVENT_ADDED_TO_SPACE     = 1325,
+    SLS_EVENT_REMOVED_FROM_SPACE = 1326,
+    SLS_EVENT_SPACE_CREATED      = 1327,
+    SLS_EVENT_SPACE_DESTROYED    = 1328
 };
 
 static inline bool sls_window_is_real(uint64_t tags, uint64_t attributes, uint32_t parent_wid, int level, bool include_minimised)

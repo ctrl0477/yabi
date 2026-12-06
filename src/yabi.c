@@ -312,6 +312,9 @@ int main(int argc, char **argv)
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_SPACE_DESTROYED, NULL);
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_CMD_TAB, NULL);
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_WINDOW_DESTROYED, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_WINDOW_VISIBLE, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_ADDED_TO_SPACE, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_REMOVED_FROM_SPACE, NULL);
 
     window_manager_init(&g_window_manager);
     space_manager_begin(&g_space_manager);

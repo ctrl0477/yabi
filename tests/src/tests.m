@@ -26,7 +26,9 @@ typedef TEST_SIG(function);
     TEST_ENTRY(hashtable_operations)                           \
     TEST_ENTRY(token_integer_and_hex_parsing)                  \
     TEST_ENTRY(fixed1616_conversion)                           \
-    TEST_ENTRY(view_node_stack_and_bfs_bounds)
+    TEST_ENTRY(view_node_stack_and_bfs_bounds)                 \
+    TEST_ENTRY(view_swap_node_window_cases)                    \
+    TEST_ENTRY(window_tab_member_release)
 
 static struct {
     const char *name;

@@ -125,3 +125,63 @@ TEST_FUNC(view_node_stack_and_bfs_bounds,
     TEST_CHECK(node.window_count, NODE_MAX_WINDOW_COUNT);
     TEST_CHECK(node.window_order[0], (uint32_t)NODE_MAX_WINDOW_COUNT);
 });
+
+TEST_FUNC(view_swap_node_window_cases,
+{
+    struct window_node root = {0};
+    struct window_node left = { .parent = &root };
+    struct window_node right = { .parent = &root };
+    root.left = &left;
+    root.right = &right;
+
+    left.window_list[0] = 10;
+    left.window_order[0] = 10;
+    left.window_count = 1;
+
+    right.window_list[0] = 20;
+    right.window_list[1] = 21;
+    right.window_order[0] = 21;
+    right.window_order[1] = 20;
+    right.window_count = 2;
+
+    struct view view = { .root = &root, .insertion_point = 10 };
+
+    TEST_CHECK(view_swap_node_window(&view, 999, 100), false);
+    TEST_CHECK(view.insertion_point, 10U);
+
+    TEST_CHECK(view_swap_node_window(&view, 10, 11), true);
+    TEST_CHECK(left.window_list[0], 11U);
+    TEST_CHECK(left.window_order[0], 11U);
+    TEST_CHECK(view.insertion_point, 11U);
+
+    TEST_CHECK(view_swap_node_window(&view, 21, 22), true);
+    TEST_CHECK(right.window_list[0], 20U);
+    TEST_CHECK(right.window_list[1], 22U);
+    TEST_CHECK(right.window_order[0], 22U);
+    TEST_CHECK(right.window_order[1], 20U);
+    TEST_CHECK(view.insertion_point, 11U);
+});
+
+TEST_FUNC(window_tab_member_release,
+{
+    struct window_manager wm = {0};
+    table_init(&wm.window, 8, hash_wm, compare_wm);
+
+    struct window w1 = { .id = 1, .flags = WINDOW_TAB_MEMBER | WINDOW_MOVABLE };
+    struct window w2 = { .id = 2, .flags = WINDOW_FLOAT };
+    struct window w3 = { .id = 3, .flags = WINDOW_TAB_MEMBER | WINDOW_FLOAT };
+
+    table_add(&wm.window, &w1.id, &w1);
+    table_add(&wm.window, &w2.id, &w2);
+    table_add(&wm.window, &w3.id, &w3);
+
+    window_manager_release_tab_members(&wm);
+
+    TEST_CHECK(window_check_flag(&w1, WINDOW_TAB_MEMBER), false);
+    TEST_CHECK(window_check_flag(&w1, WINDOW_MOVABLE), true);
+    TEST_CHECK(window_check_flag(&w2, WINDOW_FLOAT), true);
+    TEST_CHECK(window_check_flag(&w3, WINDOW_TAB_MEMBER), false);
+    TEST_CHECK(window_check_flag(&w3, WINDOW_FLOAT), true);
+
+    table_free(&wm.window);
+});

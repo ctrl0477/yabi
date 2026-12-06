@@ -154,6 +154,9 @@ Global Settings
 *window_zoom_persist* ['<BOOL_SEL>']::
     Windows will keep their zoom-state through layout changes.
 
+*window_native_tabs* ['<BOOL_SEL>']::
+    Treat native macOS window tabs (such as Terminal and Finder) as a single tile. Default is _off_.
+
 *skip_window_focus_animation* ['<BOOL_SEL>']::
     Bypass macOS space animation when an application or window on an inactive space is focused.
 

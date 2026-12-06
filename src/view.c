@@ -503,6 +503,21 @@ struct window_node *view_find_window_node(struct view *view, uint32_t window_id)
     return NULL;
 }
 
+bool view_swap_node_window(struct view *view, uint32_t old_wid, uint32_t new_wid)
+{
+    struct window_node *node = view_find_window_node(view, old_wid);
+    if (!node) return false;
+
+    if (view->insertion_point == old_wid) view->insertion_point = new_wid;
+
+    for (int i = 0; i < node->window_count; ++i) {
+        if (node->window_list[i]  == old_wid) node->window_list[i]  = new_wid;
+        if (node->window_order[i] == old_wid) node->window_order[i] = new_wid;
+    }
+
+    return true;
+}
+
 struct window_node *view_remove_window_node(struct view *view, struct window *window)
 {
     struct window_node *node = view_find_window_node(view, window->id);

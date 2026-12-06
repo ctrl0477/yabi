@@ -104,6 +104,7 @@ enum window_flag
     WINDOW_FULLSCREEN = 0x02,
     WINDOW_MINIMISE   = 0x04,
     WINDOW_FLOAT      = 0x08,
+    WINDOW_TAB_MEMBER = 0x10,
     WINDOW_WINDOWED   = 0x20,
     WINDOW_MOVABLE    = 0x40,
     WINDOW_RESIZABLE  = 0x80
@@ -161,6 +162,7 @@ char *window_subrole_ts(struct window *window);
 bool window_ax_can_move(struct window *window);
 bool window_can_move(struct window *window);
 bool window_ax_can_resize(struct window *window);
+int window_ax_tab_count(struct window *window);
 bool window_can_resize(struct window *window);
 bool window_can_minimise(struct window *window);
 bool window_is_undersized(struct window *window);
