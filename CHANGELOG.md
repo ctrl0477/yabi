@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.2.2] - 2026-12-06
+### Fixed
+- Replaced the 250 ms `focus_follows_mouse` pause during native tab switches with exact `WINDOW_TAB_MEMBER` state checks, preventing premature promotion of multi-tab windows and avoiding cursor warps on mid-switch tabs with zero FFM delay.
+
 ## [10.2.1] - 2026-12-06
 ### Fixed
 - Fixed native macOS tab-switch oscillation (e.g. in Finder) by suppressing `focus_follows_mouse` on `WINDOW_TAB_MEMBER` windows and during active tab transitions, handing over ordered-out sibling nodes in place in `tabbed_window_promote()`, and keeping cached window frames and FFM state in sync on tab swap.
