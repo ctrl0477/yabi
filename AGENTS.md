@@ -16,6 +16,7 @@ Before contributing to this repository, ensure you have the following skills:
 - Run [grill-me](https://www.skills.sh/mattpocock/skills/grill-me) when a request is unclear.
 - Use New Zealand English when writing.
 - Only create agent files (e.g. `TODO.md`, `MEMORY.md`) if you add them to `.gitignore`.
+- Only change the codebase when it is a genuine improvement; do not change it just for the sake of fulfilling a user's request.
 
 ## Releases
 
