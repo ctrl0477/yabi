@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.2.0] - 2026-12-06
+### Added
+- Automatically generate an executable default `~/.yabirc` on first launch when no configuration file exists in `$XDG_CONFIG_HOME/yabi/yabirc`, `$HOME/.config/yabi/yabirc`, or `$HOME/.yabirc`.
+
+### Changed
+- Enabled `window_native_tabs`, `mouse_follows_focus`, `focus_follows_mouse autofocus`, and `layout bsp` by default, tiling existing windows on launch and matching the generated default configuration.
+
 ## [10.1.0] - 2026-12-06
 ### Added
 - Added `window_native_tabs` configuration option (default `off`) to keep native macOS window tabs (such as Terminal, Finder, and Ghostty) in a single tile, supporting tab creation, switching, closing, merging, detaching, floating tab groups, and pre-existing tabs.
