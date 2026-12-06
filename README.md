@@ -4,7 +4,7 @@
 [![Documentation Badge](https://img.shields.io/badge/view-documentation-green.svg)](https://github.com/ctrl0477/yabi/blob/main/doc/yabi.asciidoc)
 [![Wiki Badge](https://img.shields.io/badge/view-wiki-green.svg)](https://github.com/ctrl0477/yabi/wiki)
 [![Changelog Badge](https://img.shields.io/badge/view-changelog-green.svg)](https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md)
-[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/compare/v10.2.0...main)
+[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/compare/v10.2.1...main)
 
 ## About
 
@@ -78,7 +78,7 @@ Licensed works, modifications, and larger works may be distributed under differe
 
 ---
 
-*as per release v10.2.0*
+*as per release v10.2.1*
 
 <!-- Project internal links -->
 [yabi-license]: LICENSE

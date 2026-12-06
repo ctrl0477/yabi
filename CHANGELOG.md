@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.2.1] - 2026-12-06
+### Fixed
+- Fixed native macOS tab-switch oscillation (e.g. in Finder) by suppressing `focus_follows_mouse` on `WINDOW_TAB_MEMBER` windows and during active tab transitions, handing over ordered-out sibling nodes in place in `tabbed_window_promote()`, and keeping cached window frames and FFM state in sync on tab swap.
+
 ## [10.2.0] - 2026-12-06
 ### Added
 - Automatically generate an executable default `~/.yabirc` on first launch when no configuration file exists in `$XDG_CONFIG_HOME/yabi/yabirc`, `$HOME/.config/yabi/yabirc`, or `$HOME/.yabirc`.
