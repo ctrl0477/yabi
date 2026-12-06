@@ -583,6 +583,8 @@ static bool tabbed_window_swap(struct view *view, struct window *a, struct windo
 #define TAB_SWITCH_PAIR_MS    250.0f
 #define TAB_ORDERED_OUT_SLOTS 8
 
+static uint64_t g_tab_last_switch_time;
+
 // NOTE: deduped by wid -- an open menu repeats the removal for its own untracked wid and would
 // otherwise flush the entry the create reads back.
 static struct {
@@ -807,6 +809,26 @@ static bool tabbed_window_follow_float(struct window *window)
     return true;
 }
 
+static struct window *tabbed_window_find_ordered_out_sibling(struct window *window, uint64_t sid)
+{
+    int count = 0;
+    struct window **list = window_manager_find_application_windows(&g_window_manager, window->application, &count);
+
+    for (int i = 0; i < count; ++i) {
+        struct window *candidate = list[i];
+        if (!candidate || candidate == window) continue;
+
+        struct view *view = window_manager_find_managed_window(&g_window_manager, candidate);
+        if (!view || view->layout == VIEW_FLOAT || view->sid != sid) continue;
+
+        uint8_t ordered_in = 1;
+        SLSWindowIsOrderedIn(g_connection, candidate->id, &ordered_in);
+        if (!ordered_in) return candidate;
+    }
+
+    return NULL;
+}
+
 // NOTE: window_space reports a space for a hidden tab, so ordered-in is the only reliable test for one.
 // Moving a tab out to its own window posts no create and no 1326 -- 815 is the only signal it happened.
 static void tabbed_window_promote(struct window *window)
@@ -822,6 +844,14 @@ static void tabbed_window_promote(struct window *window)
     // while ordered out, and clearing here would strand it with neither a node nor a later promote.
     if (!window_manager_should_manage_window(window)) return;
     if (tabbed_window_follow_float(window)) return;
+
+    // NOTE: Finder posts WINDOW_FOCUSED / 815 before 1326 arrives. If a same-app managed window on
+    // this space is already ordered out, hand its node over in place instead of briefly splitting.
+    struct window *sibling = tabbed_window_find_ordered_out_sibling(window, sid);
+    if (sibling) {
+        struct view *sibling_view = window_manager_find_managed_window(&g_window_manager, sibling);
+        if (sibling_view && tabbed_window_swap(sibling_view, sibling, window)) return;
+    }
 
     window_clear_flag(window, WINDOW_TAB_MEMBER);
     if (window_manager_find_managed_window(&g_window_manager, window)) return;
@@ -929,12 +959,15 @@ static bool tabbed_window_swap(struct view *view, struct window *a, struct windo
     // NOTE: the create path pairs a new tab against the focused window, so focus has to follow the swap
     // or the next new tab in that group pairs against a demoted window and opens a second node.
     if (g_window_manager.focused_window_id == a->id) g_window_manager.focused_window_id = b->id;
+    if (g_mouse_state.ffm_window_id == a->id) g_mouse_state.ffm_window_id = 0;
+    g_tab_last_switch_time = read_os_timer();
 
     // NOTE: not window_node_flush; snap the incoming tab directly into the node frame.
     struct window_node *node = view_find_window_node(view, b->id);
     if (node) {
         struct area area = node->zoom ? node->zoom->area : node->area;
         window_manager_set_window_frame(b, area.x, area.y, area.w, area.h);
+        b->frame = CGRectMake(area.x, area.y, area.w, area.h);
     }
 
     debug("%s: %s %d -> %d\n", __FUNCTION__, b->application->name, a->id, b->id);
@@ -955,8 +988,10 @@ static EVENT_HANDLER(TABBED_WINDOW_FOCUSED)
 
     if (!window_manager_find_window(&g_window_manager, wid)) return;
 
+    uint64_t now = read_os_timer();
     g_tab_promoted.wid = wid;
-    g_tab_promoted.time = read_os_timer();
+    g_tab_promoted.time = now;
+    g_tab_last_switch_time = now;
 
     event_loop_post(&g_event_loop, WINDOW_FOCUSED, (void *)(intptr_t) wid, WINDOW_FOCUS_FROM_TAB);
 }
@@ -1205,10 +1240,13 @@ static EVENT_HANDLER(SLS_ADDED_TO_SPACE)
 
     // NOTE: tearing a tab out puts an untracked drag proxy on the space between the pair, and stashing
     // it would shadow the tab actually coming forward -- only a tracked window can be the incoming one.
-    if (!window_manager_find_window(&g_window_manager, wid)) return;
+    struct window *window = window_manager_find_window(&g_window_manager, wid);
+    if (!window) return;
 
+    uint64_t now = read_os_timer();
     g_tab_ordered_in.wid = wid;
-    g_tab_ordered_in.time = read_os_timer();
+    g_tab_ordered_in.time = now;
+    if (window_check_flag(window, WINDOW_TAB_MEMBER)) g_tab_last_switch_time = now;
 }
 
 // NOTE: a hidden tab coming forward is the one thing that pairs a space add with a space removal, but
@@ -1537,15 +1575,21 @@ static EVENT_HANDLER(MOUSE_MOVED)
     if (g_mouse_state.ffm_window_id)               goto out;
 
     if (__atomic_load_n(&__pending_gesture, __ATOMIC_ACQUIRE)) goto out;
+    uint64_t now = read_os_timer();
     uint64_t last_gesture_time = __atomic_load_n(&__last_gesture_time, __ATOMIC_ACQUIRE);
-    float dt = elapsed_ms_since(last_gesture_time, read_os_timer());
+    float dt = elapsed_ms_since(last_gesture_time, now);
     if (dt < 1250.0f) goto out;
+
+    // NOTE: while a native tab switch is in flight, WindowServer can still report the outgoing tab
+    // under the cursor; focusing it back causes Finder/AppKit to ping-pong between the two tabs.
+    if (g_window_manager.window_native_tabs && elapsed_ms_since(g_tab_last_switch_time, now) < TAB_SWITCH_PAIR_MS) goto out;
 
     CGPoint point = CGEventGetLocation(context);
     struct window *window = window_manager_find_window_at_point(&g_window_manager, point);
 
     if (window) {
         if (window->id == g_window_manager.focused_window_id) goto out;
+        if (window_check_flag(window, WINDOW_TAB_MEMBER))     goto out;
         if (!window_manager_is_window_eligible(window))       goto out;
 
         if (g_window_manager.ffm_mode == FFM_AUTOFOCUS) {
