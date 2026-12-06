@@ -6,6 +6,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.0.3] - 2026-12-06
+### Removed
+- Removed dead code, 32 unused private SkyLight `extern` declarations, unused system headers, stale scripting-addition test stubs, and dead display-animation checks.
+
+### Fixed
+- Hardened memory and buffer safety: fixed temporary-storage arena overwrites in `ts_buf__grow_f` and `ts_resize`, BFS/stack window node bounds in `view.c`, window notification and daemon socket message bounds in `event_loop.c`, and signal pool bounds/zero-initialisation in `event_signal.c`.
+- Replaced multithreaded `fork()` calls in signal flushing and config execution with `posix_spawn()`.
+- Fixed `uint64_t` space ID truncation and unbounded fullscreen transition wait loops, replaced the sparse 200 KB `ax_error_str[]` array with `ax_error_to_string()`, fixed JSON array termination and label escaping, and hardened Mach-O symbol lookup, KVO handling, token overflow checks, and client socket I/O.
+- Plugged CoreFoundation, Accessibility, socket, plist, regex, and `posix_spawn_file_actions_t` leaks, added missing `NULL` guards, and hardened `hashtable.h` and `service.h`.
+
+### Changed
+- Deduplicated SLS window-eligibility, single-window query, event-loop, display-ordering, rule, and workspace helpers, replaced fragile contiguous linear-allocator space-list loops with `display_manager_all_space_list()`, and resolved all `-Wshadow` warnings.
+- Hardened `makefile`, `tests/makefile`, `scripts/install.sh`, and `scripts/seticon.py`, enabled `-Wshadow`, and expanded the unit test suite (including an ASan/UBSan test target).
+
 ## [10.0.2] - 2026-12-06
 ### Changed
 - Optimised the event loop, atomics, and timers for Apple Silicon: replaced the POSIX named semaphore with `dispatch_semaphore_t`, aligned `event_loop` head/tail for 128-byte cache lines, set `QOS_CLASS_USER_INTERACTIVE` on the event-loop thread, fixed ARM64 acquire/release memory ordering, replaced full-barrier window validity CAS checks with acquire loads, short-circuited `MOUSE_MOVED` during trackpad gestures, and switched `read_os_timer()` to `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)` with 64-bit integer elapsed-time subtraction.

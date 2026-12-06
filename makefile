@@ -41,7 +41,7 @@ icon:
 
 publish:
 	@ver="$$($(BUILD_PATH)/yabi --version)"; \
-	ver_num="$${ver#v}"; \
+	ver_num="$${ver#*-v}"; \
 	hash="$$(shasum -a 256 "$(BUILD_PATH)/$${ver}.tar.gz" | cut -d " " -f 1)"; \
 	sed -i '' "/^VERSION=/s/.*/VERSION=\"$${ver_num}\"/" $(SCRIPT_PATH)/install.sh; \
 	sed -i '' "/^EXPECTED_HASH=/s/.*/EXPECTED_HASH=\"$${hash}\"/" $(SCRIPT_PATH)/install.sh

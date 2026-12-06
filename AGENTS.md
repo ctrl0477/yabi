@@ -23,4 +23,4 @@ Before contributing to this repository, ensure you have the following skills:
 
 ---
 
-*as per release v10.0.2*
+*as per release v10.0.3*
