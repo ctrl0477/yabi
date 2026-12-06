@@ -2205,7 +2205,7 @@ void window_manager_init(struct window_manager *wm)
 
     wm->ffm_mode = FFM_DISABLED;
     wm->window_origin_mode = WINDOW_ORIGIN_DEFAULT;
-    wm->window_native_tabs = false;
+    wm->window_native_tabs = true;
     wm->enable_mff = false;
     wm->menubar_opacity = 1.0f;
 
@@ -2226,6 +2226,9 @@ void window_manager_begin(struct space_manager *sm, struct window_manager *wm)
             if (application_observe(application)) {
                 window_manager_add_application(wm, application);
                 window_manager_add_existing_application_windows(sm, wm, application, -1);
+                if (wm->window_native_tabs) {
+                    window_manager_add_existing_application_tabs(sm, wm, application);
+                }
             } else {
                 application_unobserve(application);
                 application_destroy(application);
