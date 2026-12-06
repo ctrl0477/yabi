@@ -3,7 +3,6 @@
 
 #define KILOBYTES(value) ((value) * 1024ULL)
 #define MEGABYTES(value) (KILOBYTES(value) * 1024ULL)
-#define GIGABYTES(value) (MEGABYTES(value) * 1024ULL)
 
 #define array_count(a) (int)(sizeof((a)) / sizeof(*(a)))
 #define min(a, b) ((a) < (b) ? (a) : (b))
@@ -11,9 +10,6 @@
 #define add_and_clamp_to_zero(a, b) (((a) + (b) <= 0) ? 0 : (a) + (b))
 #define in_range_ii(a, b, c) (((a) >= (b)) && ((a) <= (c)))
 #define in_range_ie(a, b, c) (((a) >= (b)) && ((a) <  (c)))
-#define in_range_ei(a, b, c) (((a) >  (b)) && ((a) <= (c)))
-#define in_range_ee(a, b, c) (((a) >  (b)) && ((a) <  (c)))
-#define lerp(a, t, b) (((1.0-t)*a) + (t*b))
 
 #define FAILURE_MESSAGE "\x07"
 

@@ -875,14 +875,14 @@ struct view *view_create(uint64_t sid)
     view_set_flag(view, VIEW_ENABLE_GAP);
 
     if (space_is_user(view->sid)) {
-        if (!view_check_flag(view, VIEW_LAYOUT))         view->layout         = g_space_manager.layout;
-        if (!view_check_flag(view, VIEW_TOP_PADDING))    view->top_padding    = g_space_manager.top_padding;
-        if (!view_check_flag(view, VIEW_BOTTOM_PADDING)) view->bottom_padding = g_space_manager.bottom_padding;
-        if (!view_check_flag(view, VIEW_LEFT_PADDING))   view->left_padding   = g_space_manager.left_padding;
-        if (!view_check_flag(view, VIEW_RIGHT_PADDING))  view->right_padding  = g_space_manager.right_padding;
-        if (!view_check_flag(view, VIEW_WINDOW_GAP))     view->window_gap     = g_space_manager.window_gap;
-        if (!view_check_flag(view, VIEW_AUTO_BALANCE))   view->auto_balance   = g_space_manager.auto_balance;
-        if (!view_check_flag(view, VIEW_SPLIT_TYPE))     view->split_type     = g_space_manager.split_type;
+        view->layout         = g_space_manager.layout;
+        view->top_padding    = g_space_manager.top_padding;
+        view->bottom_padding = g_space_manager.bottom_padding;
+        view->left_padding   = g_space_manager.left_padding;
+        view->right_padding  = g_space_manager.right_padding;
+        view->window_gap     = g_space_manager.window_gap;
+        view->auto_balance   = g_space_manager.auto_balance;
+        view->split_type     = g_space_manager.split_type;
         view_update(view);
     } else {
         view->layout = VIEW_FLOAT;

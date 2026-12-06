@@ -109,28 +109,15 @@ static void END_TIME_BLOCK(void *context)
     __attribute((cleanup(END_TIME_BLOCK))) struct time_block tb_##__FUNCTION__;\
     BEGIN_TIME_BLOCK(&tb_##__FUNCTION__, __FUNCTION__, __COUNTER__ + 1)
 
-#define TIME_BLOCK(label) \
-    __attribute((cleanup(END_TIME_BLOCK))) struct time_block tb_##label;\
-    BEGIN_TIME_BLOCK(&tb_##label, #label, __COUNTER__ + 1)
-
-#define TIME_BODY(label, c) \
-do {\
-    TIME_BLOCK(label);\
-    c \
-} while (0)
-#define PROFILER_END_TRANSLATION_UNIT _Static_assert(__COUNTER__ < array_count(g_profiler.anchors), "Number of profile points exceeds size of profiler::anchors array!");
+#define PROFILER_END_TRANSLATION_UNIT _Static_assert(__COUNTER__ + 1 < array_count(g_profiler.anchors), "Number of profile points exceeds size of profiler::anchors array!");
 #else
 #define TIME_FUNCTION
-#define TIME_BLOCK(label)
-#define TIME_BODY(label, c) c
 #define PROFILER_END_TRANSLATION_UNIT
 #endif
 #else
-#define profile_begin();
-#define profile_end_and_print();
+#define profile_begin() ((void)0)
+#define profile_end_and_print() ((void)0)
 #define TIME_FUNCTION
-#define TIME_BLOCK(label)
-#define TIME_BODY(label, c) c
 #define PROFILER_END_TRANSLATION_UNIT
 #endif
 

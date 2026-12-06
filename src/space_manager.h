@@ -34,8 +34,7 @@ enum space_op_error
     SPACE_OP_ERROR_SUCCESS              = 0,
     SPACE_OP_ERROR_SAME_SPACE           = 1,
     SPACE_OP_ERROR_SAME_DISPLAY         = 2,
-    SPACE_OP_ERROR_DISPLAY_IS_ANIMATING = 3,
-    SPACE_OP_ERROR_IN_MISSION_CONTROL   = 4,
+    SPACE_OP_ERROR_IN_MISSION_CONTROL   = 3,
 };
 
 bool space_manager_query_space(FILE *rsp, uint64_t sid, uint64_t flags);
@@ -46,7 +45,6 @@ struct view *space_manager_query_view(struct space_manager *sm, uint64_t sid);
 struct view *space_manager_find_view(struct space_manager *sm, uint64_t sid);
 void space_manager_refresh_view(struct space_manager *sm, uint64_t sid);
 void space_manager_mark_view_invalid(struct space_manager *sm,  uint64_t sid);
-void space_manager_mark_view_dirty(struct space_manager *sm,  uint64_t sid);
 void space_manager_untile_window(struct view *view, struct window *window);
 struct view *space_manager_tile_window_on_space_with_insertion_point(struct space_manager *sm, struct window *window, uint64_t sid, uint32_t insertion_point);
 struct view *space_manager_tile_window_on_space(struct space_manager *sm, struct window *window, uint64_t sid);

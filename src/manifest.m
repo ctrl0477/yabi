@@ -3,19 +3,17 @@
 #include <Cocoa/Cocoa.h>
 #include <mach/mach_time.h>
 #include <mach-o/dyld.h>
-#include <mach-o/swap.h>
+#include <mach-o/nlist.h>
 
 #include <stdio.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
-#include <dirent.h>
 #include <stdbool.h>
 #include <assert.h>
 #include <fcntl.h>
 #include <regex.h>
-#include <execinfo.h>
 #include <signal.h>
 #include <unistd.h>
 #include <sys/wait.h>
@@ -24,13 +22,8 @@
 #include <sys/sysctl.h>
 #include <sys/socket.h>
 #include <sys/un.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <poll.h>
 #include <time.h>
 #include <pthread.h>
-#include <pwd.h>
 #include <spawn.h>
 #include <libproc.h>
 

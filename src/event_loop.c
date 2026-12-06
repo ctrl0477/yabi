@@ -8,7 +8,6 @@ extern enum mission_control_mode g_mission_control_mode;
 extern uint64_t g_mission_control_sid;
 extern int g_connection;
 extern void *g_workspace_context;
-extern int g_layer_below_window_level;
 volatile bool __pending_window_focus;
 volatile bool __pending_gesture;
 volatile bool __pending_synthesised_gesture;

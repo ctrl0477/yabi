@@ -224,7 +224,6 @@ struct token
 enum token_type
 {
     TOKEN_TYPE_INVALID,
-    TOKEN_TYPE_UNKNOWN,
     TOKEN_TYPE_INT,
     TOKEN_TYPE_FLOAT,
     TOKEN_TYPE_U32,
@@ -371,8 +370,6 @@ static struct token_value token_to_value(struct token token)
             value.type = TOKEN_TYPE_FLOAT;
         } else if ((value.string_value = token.text)) {
             value.type = TOKEN_TYPE_STRING;
-        } else {
-            value.type = TOKEN_TYPE_UNKNOWN;
         }
     }
 
@@ -386,17 +383,6 @@ static inline void daemon_fail(FILE *rsp, char *fmt, ...)
     va_list ap;
     va_start(ap, fmt);
     fprintf(rsp, FAILURE_MESSAGE);
-    vfprintf(rsp, fmt, ap);
-    va_end(ap);
-}
-
-__unused static inline void daemon_deprecated(FILE *rsp, char *fmt, ...)
-{
-    if (!rsp) return;
-
-    va_list ap;
-    va_start(ap, fmt);
-    fprintf(rsp, "deprecation warning: ");
     vfprintf(rsp, fmt, ap);
     va_end(ap);
 }
@@ -1616,8 +1602,6 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                 enum space_op_error result = space_manager_focus_space(selector.sid);
                 if (result == SPACE_OP_ERROR_SAME_SPACE) {
                     daemon_fail(rsp, "cannot focus an already focused space.\n");
-                } else if (result == SPACE_OP_ERROR_DISPLAY_IS_ANIMATING) {
-                    daemon_fail(rsp, "cannot focus space because the display is in the middle of an animation.\n");
                 } else if (result == SPACE_OP_ERROR_IN_MISSION_CONTROL) {
                     daemon_fail(rsp, "cannot focus space because mission-control is active.\n");
                 }
@@ -1630,8 +1614,6 @@ static void handle_domain_space(FILE *rsp, struct token domain, char *message)
                     daemon_fail(rsp, "cannot swap space with itself.\n");
                 } else if (result == SPACE_OP_ERROR_SAME_DISPLAY) {
                     daemon_fail(rsp, "cannot swap spaces on the same display.\n");
-                } else if (result == SPACE_OP_ERROR_DISPLAY_IS_ANIMATING) {
-                    daemon_fail(rsp, "cannot swap space because the display is in the middle of an animation.\n");
                 } else if (result == SPACE_OP_ERROR_IN_MISSION_CONTROL) {
                     daemon_fail(rsp, "cannot swap space because mission-control is active.\n");
                 }

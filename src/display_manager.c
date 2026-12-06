@@ -77,12 +77,6 @@ void display_manager_set_label_for_display(struct display_manager *dm, uint32_t 
     }));
 }
 
-CFStringRef display_manager_main_display_uuid(void)
-{
-    uint32_t did = display_manager_main_display_id();
-    return display_uuid(did);
-}
-
 uint32_t display_manager_main_display_id(void)
 {
     return CGMainDisplayID();
@@ -342,17 +336,6 @@ CGRect display_manager_dock_rect(void)
     CGRect bounds = {0};
     SLSGetDockRectWithReason(g_connection, &bounds, &reason);
     return bounds;
-}
-
-bool display_manager_active_display_is_animating(void)
-{
-    return false; // SLSManagedDisplayIsAnimating does not return a correct result on modern macOS versions.
-}
-
-bool display_manager_display_is_animating(uint32_t did)
-{
-    (void)did;
-    return false; // SLSManagedDisplayIsAnimating does not return a correct result on modern macOS versions.
 }
 
 int display_manager_active_display_count(void)

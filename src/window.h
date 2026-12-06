@@ -1,7 +1,7 @@
 #ifndef WINDOW_H
 #define WINDOW_H
 
-const CFStringRef kAXFullscreenAttribute = CFSTR("AXFullScreen");
+static const CFStringRef kAXFullscreenAttribute = CFSTR("AXFullScreen");
 
 #define AX_WINDOW_MINIMISED_INDEX      0
 #define AX_WINDOW_DEMINIMISED_INDEX    1
@@ -140,7 +140,7 @@ CFStringRef window_display_uuid(uint32_t wid);
 uint32_t window_display_id(uint32_t wid);
 uint64_t window_space(uint32_t wid);
 uint64_t *window_space_list(uint32_t wid, int *count);
-void window_unknown_serialise(FILE *rsp, uint32_t wid, uint64_t flags);
+void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags);
 void window_serialise(FILE *rsp, struct window *window, uint64_t flags);
 char *window_property_title_ts(uint32_t wid);
 char *window_title_ts(struct window *window);

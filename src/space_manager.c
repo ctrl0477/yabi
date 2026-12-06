@@ -691,11 +691,8 @@ void space_manager_move_window_to_space(uint64_t sid, struct window *window)
     }
 }
 
-static enum space_op_error space_manager_swap_space_with_space_on_display(uint32_t a_did, uint64_t a_sid, uint32_t b_did, uint64_t b_sid)
+static enum space_op_error space_manager_swap_space_with_space_on_display(uint64_t a_sid, uint64_t b_sid)
 {
-    if (display_manager_display_is_animating(a_did)) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
-    if (display_manager_display_is_animating(b_did)) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
-
     int a_window_list_count = 0;
     uint32_t *a_window_list = space_window_list(a_sid, &a_window_list_count, true);
 
@@ -752,7 +749,7 @@ enum space_op_error space_manager_swap_space_with_space(uint64_t acting_sid, uin
     if (acting_sid == selector_sid) return SPACE_OP_ERROR_SAME_SPACE;
     if (acting_did == selector_did) return SPACE_OP_ERROR_SAME_DISPLAY;
 
-    return space_manager_swap_space_with_space_on_display(acting_did, acting_sid, selector_did, selector_sid);
+    return space_manager_swap_space_with_space_on_display(acting_sid, selector_sid);
 }
 
 #pragma clang diagnostic push
@@ -879,8 +876,6 @@ enum space_op_error space_manager_focus_space(uint64_t sid)
     if (cur_sid == sid) return SPACE_OP_ERROR_SAME_SPACE;
 
     uint32_t new_did = space_display_id(sid);
-    bool is_animating = display_manager_display_is_animating(new_did);
-    if (is_animating) return SPACE_OP_ERROR_DISPLAY_IS_ANIMATING;
 
     space_manager_focus_space_using_gesture(new_did, sid);
     return SPACE_OP_ERROR_SUCCESS;
