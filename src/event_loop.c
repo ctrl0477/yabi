@@ -56,7 +56,7 @@ static void window_refresh_ax_properties(struct window *window)
 static void window_did_receive_focus(struct window_manager *wm, struct mouse_state *ms, struct window *window)
 {
     if (wm->focused_window_id != window->id) {
-        if (ms->ffm_window_id != window->id) {
+        if (ms->ffm_window_id != window->id && !window_check_flag(window, WINDOW_TAB_MEMBER)) {
             window_manager_centre_mouse(wm, window);
         }
 
@@ -583,8 +583,6 @@ static bool tabbed_window_swap(struct view *view, struct window *a, struct windo
 #define TAB_SWITCH_PAIR_MS    250.0f
 #define TAB_ORDERED_OUT_SLOTS 8
 
-static uint64_t g_tab_last_switch_time;
-
 // NOTE: deduped by wid -- an open menu repeats the removal for its own untracked wid and would
 // otherwise flush the entry the create reads back.
 static struct {
@@ -853,6 +851,10 @@ static void tabbed_window_promote(struct window *window)
         if (sibling_view && tabbed_window_swap(sibling_view, sibling, window)) return;
     }
 
+    // NOTE: a detached tab is a standalone window with at most one tab; a window still in a multi-tab
+    // group is mid-switch and must keep WINDOW_TAB_MEMBER until 1326 completes the in-place swap.
+    if (window_ax_tab_count(window) > 1) return;
+
     window_clear_flag(window, WINDOW_TAB_MEMBER);
     if (window_manager_find_managed_window(&g_window_manager, window)) return;
 
@@ -960,7 +962,6 @@ static bool tabbed_window_swap(struct view *view, struct window *a, struct windo
     // or the next new tab in that group pairs against a demoted window and opens a second node.
     if (g_window_manager.focused_window_id == a->id) g_window_manager.focused_window_id = b->id;
     if (g_mouse_state.ffm_window_id == a->id) g_mouse_state.ffm_window_id = 0;
-    g_tab_last_switch_time = read_os_timer();
 
     // NOTE: not window_node_flush; snap the incoming tab directly into the node frame.
     struct window_node *node = view_find_window_node(view, b->id);
@@ -988,10 +989,8 @@ static EVENT_HANDLER(TABBED_WINDOW_FOCUSED)
 
     if (!window_manager_find_window(&g_window_manager, wid)) return;
 
-    uint64_t now = read_os_timer();
     g_tab_promoted.wid = wid;
-    g_tab_promoted.time = now;
-    g_tab_last_switch_time = now;
+    g_tab_promoted.time = read_os_timer();
 
     event_loop_post(&g_event_loop, WINDOW_FOCUSED, (void *)(intptr_t) wid, WINDOW_FOCUS_FROM_TAB);
 }
@@ -1240,13 +1239,10 @@ static EVENT_HANDLER(SLS_ADDED_TO_SPACE)
 
     // NOTE: tearing a tab out puts an untracked drag proxy on the space between the pair, and stashing
     // it would shadow the tab actually coming forward -- only a tracked window can be the incoming one.
-    struct window *window = window_manager_find_window(&g_window_manager, wid);
-    if (!window) return;
+    if (!window_manager_find_window(&g_window_manager, wid)) return;
 
-    uint64_t now = read_os_timer();
     g_tab_ordered_in.wid = wid;
-    g_tab_ordered_in.time = now;
-    if (window_check_flag(window, WINDOW_TAB_MEMBER)) g_tab_last_switch_time = now;
+    g_tab_ordered_in.time = read_os_timer();
 }
 
 // NOTE: a hidden tab coming forward is the one thing that pairs a space add with a space removal, but
@@ -1575,14 +1571,9 @@ static EVENT_HANDLER(MOUSE_MOVED)
     if (g_mouse_state.ffm_window_id)               goto out;
 
     if (__atomic_load_n(&__pending_gesture, __ATOMIC_ACQUIRE)) goto out;
-    uint64_t now = read_os_timer();
     uint64_t last_gesture_time = __atomic_load_n(&__last_gesture_time, __ATOMIC_ACQUIRE);
-    float dt = elapsed_ms_since(last_gesture_time, now);
+    float dt = elapsed_ms_since(last_gesture_time, read_os_timer());
     if (dt < 1250.0f) goto out;
-
-    // NOTE: while a native tab switch is in flight, WindowServer can still report the outgoing tab
-    // under the cursor; focusing it back causes Finder/AppKit to ping-pong between the two tabs.
-    if (g_window_manager.window_native_tabs && elapsed_ms_since(g_tab_last_switch_time, now) < TAB_SWITCH_PAIR_MS) goto out;
 
     CGPoint point = CGEventGetLocation(context);
     struct window *window = window_manager_find_window_at_point(&g_window_manager, point);
@@ -1590,6 +1581,12 @@ static EVENT_HANDLER(MOUSE_MOVED)
     if (window) {
         if (window->id == g_window_manager.focused_window_id) goto out;
         if (window_check_flag(window, WINDOW_TAB_MEMBER))     goto out;
+
+        // NOTE: while a same-app tab swap is in flight (between focus arriving on the incoming tab
+        // and 1326 swapping the node), do not focus the outgoing sibling back under the cursor.
+        struct window *focused = window_manager_find_window(&g_window_manager, g_window_manager.focused_window_id);
+        if (focused && focused->application == window->application && window_check_flag(focused, WINDOW_TAB_MEMBER)) goto out;
+
         if (!window_manager_is_window_eligible(window))       goto out;
 
         if (g_window_manager.ffm_mode == FFM_AUTOFOCUS) {
