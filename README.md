@@ -4,7 +4,7 @@
 [![Documentation Badge](https://img.shields.io/badge/view-documentation-green.svg)](https://github.com/ctrl0477/yabi/blob/main/doc/yabi.asciidoc)
 [![Wiki Badge](https://img.shields.io/badge/view-wiki-green.svg)](https://github.com/ctrl0477/yabi/wiki)
 [![Changelog Badge](https://img.shields.io/badge/view-changelog-green.svg)](https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md)
-[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/compare/v10.0.3...main)
+[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/compare/v10.1.0...main)
 
 ## About
 
@@ -66,7 +66,7 @@ Please also take note of the following caveats.
 |-:|:-|
 |Code&nbsp;Signing|When building from source (or installing from HEAD), it is necessary to codesign the binary so it retains its accessibility and automation privileges when updated or rebuilt.|
 |Finder&nbsp;Desktop|Some people disable the Finder Desktop window using an undocumented defaults write command. This breaks focusing of empty spaces and should be avoided when using yabi. To re-activate the Finder Desktop, run: "defaults write com.apple.finder CreateDesktop -bool true".|
-|NSDocument-based&nbsp;Applications|Windows that utilise native macOS tabs such as Terminal and Finder, [do not behave correctly when creating tabs](https://github.com/asmvik/yabai/issues/68). Avoid creating tabs in these applications, consider alternatives that do not use NSDocument's tab system, or make these windows float using rules.|
+|NSDocument-based&nbsp;Applications|Windows that utilise native macOS tabs such as Terminal and Finder create separate windows per tab by default. Enable `yabi -m config window_native_tabs on` to keep native tabs in a single tile.|
 |System&nbsp;Settings&nbsp;(macOS 15.x, 26.x, 27.x)|In the Desktop & Dock tab, inside the Mission Control pane, the setting "Automatically rearrange Spaces based on most recent use" should be disabled for commands that rely on the ordering of spaces to work reliably.|
 |System&nbsp;Settings&nbsp;(macOS 15.x, 26.x, 27.x)|In the Desktop & Dock tab, inside the Desktop & Stage Manager pane, the setting "Show Items On Desktop" should be enabled for display and space focus commands to work reliably in multi-display configurations.|
 |System&nbsp;Settings&nbsp;(macOS 15.x, 26.x, 27.x)|In the Desktop & Dock tab, inside the Desktop & Stage Manager pane, the setting "Click wallpaper to reveal Desktop" should be set to "Only in Stage Manager" for display and space focus commands to work reliably.|
@@ -78,7 +78,7 @@ Licensed works, modifications, and larger works may be distributed under differe
 
 ---
 
-*as per release v10.0.3*
+*as per release v10.1.0*
 
 <!-- Project internal links -->
 [yabi-license]: LICENSE

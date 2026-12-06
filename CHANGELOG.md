@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.1.0] - 2026-12-06
+### Added
+- Added `window_native_tabs` configuration option (default `off`) to keep native macOS window tabs (such as Terminal, Finder, and Ghostty) in a single tile, supporting tab creation, switching, closing, merging, detaching, floating tab groups, and pre-existing tabs.
+
 ## [10.0.3] - 2026-12-06
 ### Removed
 - Removed dead code, 32 unused private SkyLight `extern` declarations, unused system headers, stale scripting-addition test stubs, and dead display-animation checks.
