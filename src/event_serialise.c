@@ -221,8 +221,10 @@ static uint8_t *iss_serialise_event_data(const ISSCGEventParsedData *parsed,
             uint16_t tag_and_field = (uint16_t)((field->tag << 14) | field->field_id);
             iss_write_be16(result, offset, tag_and_field);
             offset += 2;
-            memcpy(result + offset, field->payload, field->payload_length);
-            offset += field->payload_length;
+            if (field->payload_length > 0) {
+                memcpy(result + offset, field->payload, field->payload_length);
+                offset += field->payload_length;
+            }
         }
     }
 
@@ -285,7 +287,13 @@ static const uint32_t kIOHIDEventTypeFluidTouchGesture = 23;
 static const uint16_t kIOHIDGestureFlavorDockPrimary = 3;
 
 static int32_t iss_double_to_fixed1616(double val) {
-    int32_t fixed = (int32_t)(val * 65536.0);
+    if (isnan(val)) return 0;
+
+    double scaled = val * 65536.0;
+    if (scaled >= (double)INT32_MAX) return INT32_MAX;
+    if (scaled <= (double)INT32_MIN) return INT32_MIN;
+
+    int32_t fixed = (int32_t)scaled;
     if (fixed == 0 && val != 0.0) {
         return val > 0.0 ? 1 : -1;
     }
@@ -374,6 +382,10 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
 
     const uint8_t *bytes = CFDataGetBytePtr(data);
     CFIndex length = CFDataGetLength(data);
+    if (!bytes || length <= 0) {
+        CFRelease(data);
+        return NULL;
+    }
 
     ISSCGEventParsedData parsed = {0};
     if (!iss_parse_event_data(bytes, (size_t)length, &parsed)) {
@@ -417,34 +429,30 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
 }
 
 bool iss_requires_event_augmentation(void) {
-    static int cached_result = -1;
-    if (cached_result != -1) {
-        return cached_result;
-    }
+    static dispatch_once_t once_token;
+    static bool cached_result = false;
 
-    const char *force_override = getenv("YABI_FORCE_EVENT_AUGMENTATION");
-    if (!force_override) {
-        force_override = getenv("ISS_FORCE_EVENT_AUGMENTATION");
-    }
-    if (force_override) {
-        cached_result = (strcmp(force_override, "1") == 0) ? 1 : 0;
-        return cached_result;
-    }
+    dispatch_once(&once_token, ^{
+        const char *force_override = getenv("YABI_FORCE_EVENT_AUGMENTATION");
+        if (!force_override) {
+            force_override = getenv("ISS_FORCE_EVENT_AUGMENTATION");
+        }
+        if (force_override) {
+            cached_result = (strcmp(force_override, "1") == 0);
+            return;
+        }
 
-    char version[32];
-    size_t size = sizeof(version);
-    if (sysctlbyname("kern.osproductversion", version, &size, NULL, 0) != 0) {
-        cached_result = 0;
-        return false;
-    }
+        char version[32] = {0};
+        size_t size = sizeof(version) - 1;
+        if (sysctlbyname("kern.osproductversion", version, &size, NULL, 0) != 0) {
+            return;
+        }
 
-    int major = 0, minor = 0, patch = 0;
-    int matched = sscanf(version, "%d.%d.%d", &major, &minor, &patch);
-    if (matched < 1) {
-        cached_result = 0;
-        return false;
-    }
+        int major = 0, minor = 0, patch = 0;
+        if (sscanf(version, "%d.%d.%d", &major, &minor, &patch) >= 1) {
+            cached_result = (major >= 27);
+        }
+    });
 
-    cached_result = (major >= 27) ? 1 : 0;
     return cached_result;
 }

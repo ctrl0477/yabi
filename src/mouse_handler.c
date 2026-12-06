@@ -33,7 +33,10 @@ static MOUSE_HANDLER(mouse_handler)
         uint8_t mod = mouse_mod_from_cgflags(CGEventGetFlags(event));
         event_loop_post(&g_event_loop, MOUSE_DOWN, (void *) CFRetain(event), mod);
 
-        if (mod == mouse_state->modifier) {
+        if (mod == __atomic_load_n(&mouse_state->modifier, __ATOMIC_RELAXED)) {
+            if (mouse_state->consumed_event) {
+                CFRelease(mouse_state->consumed_event);
+            }
             mouse_state->consume_mouse_click = true;
             mouse_state->consumed_event = (CGEventRef) CFRetain(event);
             return NULL;
@@ -51,7 +54,10 @@ static MOUSE_HANDLER(mouse_handler)
 
             mouse_state->drag_detected = false;
             mouse_state->consume_mouse_click = false;
-            CFRelease(mouse_state->consumed_event);
+            if (mouse_state->consumed_event) {
+                CFRelease(mouse_state->consumed_event);
+                mouse_state->consumed_event = NULL;
+            }
             return NULL;
         }
     } break;
@@ -64,7 +70,7 @@ static MOUSE_HANDLER(mouse_handler)
         if (__atomic_load_n(&__pending_gesture, __ATOMIC_ACQUIRE)) return event;
 
         uint8_t mod = mouse_mod_from_cgflags(CGEventGetFlags(event));
-        if (mod == mouse_state->modifier) return event;
+        if (mod == __atomic_load_n(&mouse_state->modifier, __ATOMIC_RELAXED)) return event;
 
         event_loop_post(&g_event_loop, MOUSE_MOVED, (void *) CFRetain(event), mod);
     } break;
@@ -134,20 +140,17 @@ enum mouse_drop_action mouse_determine_drop_action(struct mouse_state *ms, struc
 
 void mouse_drop_action_stack(struct window_manager *wm, struct view *src_view, struct window *src_window, struct view *dst_view, struct window *dst_window)
 {
+    struct window_node *dst_node = view_find_window_node(dst_view, dst_window->id);
+    if (!dst_node || dst_node->window_count >= NODE_MAX_WINDOW_COUNT) return;
+
     space_manager_untile_window(src_view, src_window);
     window_manager_remove_managed_window(wm, src_window->id);
 
-    struct window_node *dst_node = view_find_window_node(dst_view, dst_window->id);
-    if (dst_node->window_count+1 < NODE_MAX_WINDOW_COUNT) {
-        view_stack_window_node(dst_node, src_window);
-        window_manager_add_managed_window(wm, src_window, dst_view);
+    view_stack_window_node(dst_node, src_window);
+    window_manager_add_managed_window(wm, src_window, dst_view);
 
-        if (dst_node->zoom) {
-            window_manager_animate_window((struct window_capture) { src_window, dst_node->zoom->area.x, dst_node->zoom->area.y, dst_node->zoom->area.w, dst_node->zoom->area.h });
-        } else {
-            window_manager_animate_window((struct window_capture) { src_window, dst_node->area.x, dst_node->area.y, dst_node->area.w, dst_node->area.h });
-        }
-    }
+    struct area area = dst_node->zoom ? dst_node->zoom->area : dst_node->area;
+    window_manager_animate_window((struct window_capture) { src_window, area.x, area.y, area.w, area.h });
 }
 
 void mouse_drop_action_swap(struct window_manager *wm, struct view *src_view, struct window_node *src_node, struct window *src_window, struct view *dst_view, struct window_node *dst_node, struct window *dst_window)
@@ -162,13 +165,15 @@ void mouse_drop_action_swap(struct window_manager *wm, struct view *src_view, st
 
     if (src_view->sid != dst_view->sid) {
         for (int i = 0; i < src_node->window_count; ++i) {
+            struct window *window = window_manager_find_window(wm, src_node->window_list[i]);
             window_manager_remove_managed_window(wm, src_node->window_list[i]);
-            window_manager_add_managed_window(wm, window_manager_find_window(wm, src_node->window_list[i]), src_view);
+            if (window) window_manager_add_managed_window(wm, window, src_view);
         }
 
         for (int i = 0; i < dst_node->window_count; ++i) {
+            struct window *window = window_manager_find_window(wm, dst_node->window_list[i]);
             window_manager_remove_managed_window(wm, dst_node->window_list[i]);
-            window_manager_add_managed_window(wm, window_manager_find_window(wm, dst_node->window_list[i]), dst_view);
+            if (window) window_manager_add_managed_window(wm, window, dst_view);
         }
     }
 
@@ -279,6 +284,7 @@ bool mouse_handler_begin(struct mouse_state *mouse_state, uint32_t mask)
     if (!CGEventTapIsEnabled(mouse_state->handle)) {
         CFMachPortInvalidate(mouse_state->handle);
         CFRelease(mouse_state->handle);
+        __atomic_store_n(&mouse_state->handle, NULL, __ATOMIC_RELEASE);
         return false;
     }
 
@@ -298,4 +304,11 @@ void mouse_handler_end(struct mouse_state *mouse_state)
     CFRelease(mouse_state->runloop_source);
     CFRelease(mouse_state->handle);
     __atomic_store_n(&mouse_state->handle, NULL, __ATOMIC_RELEASE);
+
+    if (mouse_state->consumed_event) {
+        CFRelease(mouse_state->consumed_event);
+        mouse_state->consumed_event = NULL;
+    }
+    mouse_state->consume_mouse_click = false;
+    mouse_state->drag_detected = false;
 }

@@ -1,4 +1,4 @@
-extern uint8_t *g_event_bytes;
+extern uint8_t g_event_bytes[0x100];
 extern struct event_loop g_event_loop;
 extern void *g_workspace_context;
 extern struct process_manager g_process_manager;
@@ -350,12 +350,12 @@ enum window_op_error window_manager_resize_window_relative(struct window_manager
         if (direction & HANDLE_RIGHT)  y_fence = window_node_fence(node, DIR_EAST);
         if (!x_fence && !y_fence)      return WINDOW_OP_ERROR_INVALID_DST_NODE;
 
-        if (y_fence) {
+        if (y_fence && y_fence->area.w > 0.0f) {
             float sr = y_fence->ratio + (float) dx / (float) y_fence->area.w;
             y_fence->ratio = clampf_range(sr, 0.1f, 0.9f);
         }
 
-        if (x_fence) {
+        if (x_fence && x_fence->area.h > 0.0f) {
             float sr = x_fence->ratio + (float) dy / (float) x_fence->area.h;
             x_fence->ratio = clampf_range(sr, 0.1f, 0.9f);
         }
@@ -491,20 +491,20 @@ struct window *window_manager_find_window_on_space_by_rank_filtering_window(stru
 
 static inline bool window_manager_window_connection_is_jankyborders(int window_cid)
 {
-    static char process_name[PROC_PIDPATHINFO_MAXSIZE];
+    char process_name[PROC_PIDPATHINFO_MAXSIZE];
 
     pid_t window_pid = 0;
-    SLSConnectionGetPID(window_cid, &window_pid);
-    proc_name(window_pid, process_name, sizeof(process_name));
+    if (SLSConnectionGetPID(window_cid, &window_pid) != kCGErrorSuccess || !window_pid) return false;
+    if (proc_name(window_pid, process_name, sizeof(process_name)) <= 0) return false;
 
     return strcmp(process_name, "borders") == 0;
 }
 
 struct window *window_manager_find_window_at_point_filtering_window(struct window_manager *wm, CGPoint point, uint32_t filter_wid)
 {
-    CGPoint window_point;
-    uint32_t window_id;
-    int window_cid;
+    CGPoint window_point = {0};
+    uint32_t window_id = 0;
+    int window_cid = 0;
 
     SLSFindWindowAndOwner(g_connection, filter_wid, -1, 0, &point, &window_point, &window_id, &window_cid);
     if (g_connection == window_cid) SLSFindWindowAndOwner(g_connection, window_id, -1, 0, &point, &window_point, &window_id, &window_cid);
@@ -519,9 +519,9 @@ struct window *window_manager_find_window_at_point_filtering_window(struct windo
 
 struct window *window_manager_find_window_at_point(struct window_manager *wm, CGPoint point)
 {
-    CGPoint window_point;
-    uint32_t window_id;
-    int window_cid;
+    CGPoint window_point = {0};
+    uint32_t window_id = 0;
+    int window_cid = 0;
 
     SLSFindWindowAndOwner(g_connection, 0, 1, 0, &point, &window_point, &window_id, &window_cid);
     if (g_connection == window_cid) SLSFindWindowAndOwner(g_connection, window_id, -1, 0, &point, &window_point, &window_id, &window_cid);
@@ -699,11 +699,12 @@ struct window *window_manager_find_largest_managed_window(struct space_manager *
     struct view *view = space_manager_find_view(sm, space_manager_active_space());
     if (!view) return NULL;
 
-    uint32_t best_id   = 0;
-    uint32_t best_area = 0;
+    uint32_t best_id = 0;
+    float best_area  = 0.0f;
 
     for (struct window_node *node = window_node_find_first_leaf(view->root); node != NULL; node = window_node_find_next_leaf(node)) {
-        uint32_t area = node->area.w * node->area.h;
+        if (node->window_count == 0) continue;
+        float area = node->area.w * node->area.h;
         if (area > best_area) {
             best_id   = node->window_order[0];
             best_area = area;
@@ -718,11 +719,12 @@ struct window *window_manager_find_smallest_managed_window(struct space_manager 
     struct view *view = space_manager_find_view(sm, space_manager_active_space());
     if (!view) return NULL;
 
-    uint32_t best_id   = 0;
-    uint32_t best_area = UINT32_MAX;
+    uint32_t best_id = 0;
+    float best_area  = FLT_MAX;
 
     for (struct window_node *node = window_node_find_first_leaf(view->root); node != NULL; node = window_node_find_next_leaf(node)) {
-        uint32_t area = node->area.w * node->area.h;
+        if (node->window_count == 0) continue;
+        float area = node->area.w * node->area.h;
         if (area <= best_area) {
             best_id   = node->window_order[0];
             best_area = area;
@@ -901,8 +903,8 @@ struct application *window_manager_focused_application(struct window_manager *wm
     ProcessSerialNumber psn = {0};
     _SLPSGetFrontProcess(&psn);
 
-    pid_t pid;
-    GetProcessPID(&psn, &pid);
+    pid_t pid = 0;
+    if (GetProcessPID(&psn, &pid) != noErr) return NULL;
 
     return window_manager_find_application(wm, pid);
 }
@@ -1359,6 +1361,10 @@ enum window_op_error window_manager_stack_window(struct window_manager *wm, stru
     struct view *a_view = window_manager_find_managed_window(wm, a);
     if (!a_view) return WINDOW_OP_ERROR_INVALID_SRC_NODE;
 
+    struct window_node *a_node = view_find_window_node(a_view, a->id);
+    if (!a_node) return WINDOW_OP_ERROR_INVALID_SRC_NODE;
+    if (a_node->window_count >= NODE_MAX_WINDOW_COUNT) return WINDOW_OP_ERROR_MAX_STACK;
+
     struct view *b_view = window_manager_find_managed_window(wm, b);
     if (b_view) {
         space_manager_untile_window(b_view, b);
@@ -1367,9 +1373,6 @@ enum window_op_error window_manager_stack_window(struct window_manager *wm, stru
         if (!window_manager_is_window_eligible(b)) return WINDOW_OP_ERROR_INVALID_SRC_NODE;
         window_clear_flag(b, WINDOW_FLOAT);
     }
-
-    struct window_node *a_node = view_find_window_node(a_view, a->id);
-    if (a_node->window_count+1 >= NODE_MAX_WINDOW_COUNT) return WINDOW_OP_ERROR_MAX_STACK;
 
     view_stack_window_node(a_node, b);
     window_manager_add_managed_window(wm, b, a_view);
@@ -1567,15 +1570,19 @@ enum window_op_error window_manager_swap_window(struct space_manager *sm, struct
         for (int i = 0; i < a_node->window_count; ++i) {
             struct window *window = window_manager_find_window(wm, a_node->window_list[i]);
             window_manager_remove_managed_window(wm, a_node->window_list[i]);
-            space_manager_move_window_to_space(b_view->sid, window);
-            window_manager_add_managed_window(wm, window, b_view);
+            if (window) {
+                space_manager_move_window_to_space(b_view->sid, window);
+                window_manager_add_managed_window(wm, window, b_view);
+            }
         }
 
         for (int i = 0; i < b_node->window_count; ++i) {
             struct window *window = window_manager_find_window(wm, b_node->window_list[i]);
             window_manager_remove_managed_window(wm, b_node->window_list[i]);
-            space_manager_move_window_to_space(a_view->sid, window);
-            window_manager_add_managed_window(wm, window, a_view);
+            if (window) {
+                space_manager_move_window_to_space(a_view->sid, window);
+                window_manager_add_managed_window(wm, window, a_view);
+            }
         }
 
         if (a_visible && !b_visible && a->id == wm->focused_window_id) {
@@ -1680,6 +1687,8 @@ enum window_op_error window_manager_apply_grid(struct space_manager *sm, struct 
     uint32_t did = window_display_id(window->id);
     if (!did) return WINDOW_OP_ERROR_INVALID_SRC_VIEW;
 
+    if (r == 0 || c == 0) return WINDOW_OP_ERROR_INVALID_SRC_VIEW;
+
     if (x >=   c) x = c - 1;
     if (y >=   r) y = r - 1;
     if (w <=   0) w = 1;
@@ -1763,7 +1772,7 @@ void window_manager_wait_for_native_fullscreen_transition(struct window *window)
     TIME_FUNCTION;
     (void)window;
 
-    while (!space_is_user(space_manager_active_space())) {
+    for (int attempts = 0; attempts < 50 && !space_is_user(space_manager_active_space()); ++attempts) {
         //
         // NOTE(asmvik): Window has exited native-fullscreen mode.
         // We need to spin lock until the display is finished animating
@@ -1777,7 +1786,7 @@ void window_manager_toggle_window_native_fullscreen(struct window *window)
 {
     TIME_FUNCTION;
 
-    uint32_t sid = window_space(window->id);
+    uint64_t sid = window_space(window->id);
 
     //
     // NOTE(asmvik): The window must become the focused window
@@ -1786,7 +1795,9 @@ void window_manager_toggle_window_native_fullscreen(struct window *window)
     //
 
     window_manager_focus_window_with_raise(&window->application->psn, window->id, window->ref);
-    while (sid != space_manager_active_space()) { usleep(100000); }
+    for (int attempts = 0; attempts < 50 && sid != space_manager_active_space(); ++attempts) {
+        usleep(100000);
+    }
 
 
     if (!window_is_fullscreen(window)) {

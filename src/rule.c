@@ -15,6 +15,8 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
     char *escaped_role  = role  ? ts_string_escape(role)  : NULL;
     char *escaped_srole = srole ? ts_string_escape(srole) : NULL;
 
+    char *escaped_label = rule->label ? ts_string_escape(rule->label) : NULL;
+
     fprintf(rsp,
             "{\n"
             "\t\"index\":%d,\n"
@@ -29,12 +31,12 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
             "\t\"manage\":%s,\n"
             "\t\"mouse_follows_focus\":%s,\n"
             "\t\"native-fullscreen\":%s,\n"
-            "\t\"grid\":\"%d:%d:%d:%d:%d:%d\",\n"
+            "\t\"grid\":\"%u:%u:%u:%u:%u:%u\",\n"
             "\t\"one-shot\":%s,\n"
             "\t\"flags\":\"0x%08x\"\n"
             "}",
             index,
-            rule->label ? rule->label : "",
+            escaped_label ? escaped_label : rule->label ? rule->label : "",
             escaped_app ? escaped_app : app ? app : "",
             escaped_title ? escaped_title : title ? title : "",
             escaped_role ? escaped_role : role ? role : "",

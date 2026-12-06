@@ -12,10 +12,10 @@ bool display_manager_query_displays(FILE *rsp, uint64_t flags)
 
     fprintf(rsp, "[");
     for (int i = 0; i < count; ++i) {
+        if (i > 0) fprintf(rsp, ",");
         display_serialise(rsp, display_list[i], flags);
-        fprintf(rsp, "%c", i < count - 1 ? ',' : ']');
     }
-    fprintf(rsp, "\n");
+    fprintf(rsp, "]\n");
 
     return true;
 }
@@ -382,8 +382,8 @@ static AXUIElementRef display_manager_find_element_at_point(CGPoint point)
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 uint32_t display_manager_focus_display_with_window_at_point(CGPoint point)
 {
-    int element_connection;
-    ProcessSerialNumber element_psn;
+    int element_connection = 0;
+    ProcessSerialNumber element_psn = {0};
 
     AXUIElementRef element_ref = display_manager_find_element_at_point(point);
     if (!element_ref) goto out;

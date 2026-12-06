@@ -36,7 +36,7 @@ uint64_t g_mission_control_sid;
 int g_layer_normal_window_level;
 int g_layer_below_window_level;
 int g_layer_above_window_level;
-uint8_t *g_event_bytes;
+uint8_t g_event_bytes[0x100];
 
 char g_socket_file[MAXLEN];
 char g_config_file[4096];
@@ -65,8 +65,11 @@ static int client_send_message(int argc, char **argv)
         message_length += argl[i];
     }
 
-    char *message = malloc(sizeof(int)+message_length);
-    char *temp = sizeof(int)+message;
+    char *message = malloc(sizeof(int) + (size_t)message_length);
+    if (!message) {
+        error("yabi-msg: failed to allocate message buffer..\n");
+    }
+    char *temp = sizeof(int) + message;
 
     memcpy(message, &message_length, sizeof(int));
     for (int i = 1; i < argc; ++i) {
@@ -88,8 +91,15 @@ static int client_send_message(int argc, char **argv)
         error("yabi-msg: failed to connect to socket..\n");
     }
 
-    if (send(sockfd, message, sizeof(int)+message_length, 0) == -1) {
-        error("yabi-msg: failed to send data..\n");
+    size_t total_to_send = sizeof(int) + (size_t)message_length;
+    size_t total_sent = 0;
+    while (total_sent < total_to_send) {
+        ssize_t sent = send(sockfd, message + total_sent, total_to_send - total_sent, 0);
+        if (sent < 0) {
+            if (errno == EINTR) continue;
+            error("yabi-msg: failed to send data..\n");
+        }
+        total_sent += (size_t)sent;
     }
 
     shutdown(sockfd, SHUT_WR);
@@ -97,13 +107,22 @@ static int client_send_message(int argc, char **argv)
 
     int result = EXIT_SUCCESS;
     FILE *output = stdout;
-    int bytes_read = 0;
+    bool first_chunk = true;
+    ssize_t bytes_read = 0;
     char rsp[BUFSIZ];
 
-    while ((bytes_read = read(sockfd, rsp, sizeof(rsp)-1)) > 0) {
+    for (;;) {
+        bytes_read = read(sockfd, rsp, sizeof(rsp) - 1);
+        if (bytes_read < 0) {
+            if (errno == EINTR) continue;
+            result = EXIT_FAILURE;
+            break;
+        }
+        if (bytes_read == 0) break;
+
         rsp[bytes_read] = '\0';
 
-        if (rsp[0] == FAILURE_MESSAGE[0]) {
+        if (first_chunk && rsp[0] == FAILURE_MESSAGE[0]) {
             result = EXIT_FAILURE;
             output = stderr;
             fprintf(output, "%s", rsp + 1);
@@ -112,6 +131,7 @@ static int client_send_message(int argc, char **argv)
             fprintf(output, "%s", rsp);
             fflush(output);
         }
+        first_chunk = false;
     }
 
     socket_close(sockfd);
@@ -132,8 +152,7 @@ static inline bool configure_settings_and_acquire_lock(void)
 
     NSApplicationLoad();
     g_pid = getpid();
-    g_event_bytes = malloc(0x100);
-    memset(g_event_bytes, 0, 0x100);
+    memset(g_event_bytes, 0, sizeof(g_event_bytes));
     g_connection = SLSMainConnectionID();
     g_layer_normal_window_level = CGWindowLevelForKey(LAYER_NORMAL);
     g_layer_below_window_level  = CGWindowLevelForKey(LAYER_BELOW);
@@ -160,7 +179,11 @@ static inline bool configure_settings_and_acquire_lock(void)
         .l_whence = SEEK_SET
     };
 
-    return fcntl(handle, F_SETLK, &lockfd) != -1;
+    if (fcntl(handle, F_SETLK, &lockfd) == -1) {
+        close(handle);
+        return false;
+    }
+    return true;
 }
 #pragma clang diagnostic pop
 

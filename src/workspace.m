@@ -5,10 +5,9 @@ bool workspace_event_handler_begin(void **context)
     SUPPORTED_MACOS_VERSION_LIST
 #undef SUPPORT_MACOS_VERSION
 
-    workspace_context *ws_context = [workspace_context alloc];
+    workspace_context *ws_context = [[workspace_context alloc] init];
     if (!ws_context) return false;
 
-    [ws_context init];
     *context = ws_context;
 
     return true;
@@ -200,7 +199,7 @@ extern struct event_loop g_event_loop;
         if (__atomic_load_n(&process->terminated, __ATOMIC_ACQUIRE)) return;
 
         id result = [change objectForKey:NSKeyValueChangeNewKey];
-        if ([result intValue] != process->policy) {
+        if ([result isKindOfClass:[NSNumber class]] && [result intValue] != process->policy) {
             //
             // :WorstApiEverMade
             //
@@ -225,7 +224,7 @@ extern struct event_loop g_event_loop;
         if (__atomic_load_n(&process->terminated, __ATOMIC_ACQUIRE)) return;
 
         id result = [change objectForKey:NSKeyValueChangeNewKey];
-        if ([result intValue] == 1) {
+        if ([result isKindOfClass:[NSNumber class]] && [result intValue] == 1) {
             //
             // :WorstApiEverMade
             //

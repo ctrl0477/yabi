@@ -11,7 +11,7 @@ bool window_observe(struct window *window)
         if (result == kAXErrorSuccess || result == kAXErrorNotificationAlreadyRegistered) {
             window->notification |= 1 << i;
         } else {
-            debug("%s: %s failed with error %s\n", __FUNCTION__, ax_window_notification_str[i], ax_error_str[-result]);
+            debug("%s: %s failed with error %s\n", __FUNCTION__, ax_window_notification_str[i], ax_error_to_string(result));
         }
     }
 
@@ -32,7 +32,7 @@ CFStringRef window_display_uuid(uint32_t wid)
 {
     CFStringRef uuid = SLSCopyManagedDisplayForWindow(g_connection, wid);
     if (!uuid) {
-        CGRect frame;
+        CGRect frame = {0};
         SLSGetWindowBounds(g_connection, wid, &frame);
         uuid = SLSCopyBestManagedDisplayForRect(g_connection, frame);
     }
@@ -124,11 +124,11 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
 
     if (flags == 0x0) flags |= ~flags;
 
-    int connection;
-    pid_t pid;
-    uint64_t sid;
-    int level;
-    int sub_level;
+    int connection = 0;
+    pid_t pid = 0;
+    uint64_t sid = 0;
+    int level = 0;
+    int sub_level = 0;
 
     if ((flags & WINDOW_PROPERTY_PID) ||
         (flags & WINDOW_PROPERTY_APP)) {
@@ -170,8 +170,10 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
     if (flags & WINDOW_PROPERTY_APP) {
         if (did_output) fprintf(rsp, ",\n");
 
-        static char process_name[PROC_PIDPATHINFO_MAXSIZE];
-        proc_name(pid, process_name, sizeof(process_name));
+        char process_name[PROC_PIDPATHINFO_MAXSIZE] = {0};
+        if (pid > 0 && proc_name(pid, process_name, sizeof(process_name)) <= 0) {
+            process_name[0] = '\0';
+        }
 
         char *app = process_name;
         char *escaped_app = ts_string_escape(app);
@@ -193,7 +195,7 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
     if (flags & WINDOW_PROPERTY_FRAME) {
         if (did_output) fprintf(rsp, ",\n");
 
-        CGRect frame;
+        CGRect frame = {0};
         SLSGetWindowBounds(g_connection, wid, &frame);
 
         fprintf(rsp, "\t\"frame\":{\n\t\t\"x\":%.4f,\n\t\t\"y\":%.4f,\n\t\t\"w\":%.4f,\n\t\t\"h\":%.4f\n\t}", frame.origin.x, frame.origin.y, frame.size.width, frame.size.height);
@@ -773,10 +775,12 @@ bool window_is_undersized(struct window *window)
 static bool window_is_minimised(struct window *window)
 {
     Boolean result = 0;
-    CFTypeRef value;
+    CFTypeRef value = NULL;
 
-    if (AXUIElementCopyAttributeValue(window->ref, kAXMinimizedAttribute, &value) == kAXErrorSuccess) {
-        result = CFBooleanGetValue(value);
+    if (AXUIElementCopyAttributeValue(window->ref, kAXMinimizedAttribute, &value) == kAXErrorSuccess && value) {
+        if (CFGetTypeID(value) == CFBooleanGetTypeID()) {
+            result = CFBooleanGetValue(value);
+        }
         CFRelease(value);
     }
 
@@ -786,10 +790,12 @@ static bool window_is_minimised(struct window *window)
 bool window_is_fullscreen(struct window *window)
 {
     Boolean result = 0;
-    CFTypeRef value;
+    CFTypeRef value = NULL;
 
-    if (AXUIElementCopyAttributeValue(window->ref, kAXFullscreenAttribute, &value) == kAXErrorSuccess) {
-        result = CFBooleanGetValue(value);
+    if (AXUIElementCopyAttributeValue(window->ref, kAXFullscreenAttribute, &value) == kAXErrorSuccess && value) {
+        if (CFGetTypeID(value) == CFBooleanGetTypeID()) {
+            result = CFBooleanGetValue(value);
+        }
         CFRelease(value);
     }
 

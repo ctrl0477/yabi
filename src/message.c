@@ -135,7 +135,7 @@ extern bool g_verbose;
 #define ARGUMENT_WINDOW_SEL_UNCLE       "uncle"
 #define ARGUMENT_WINDOW_SEL_FCOUSIN     "first_cousin"
 #define ARGUMENT_WINDOW_SEL_SCOUSIN     "second_cousin"
-#define ARGUMENT_WINDOW_GRID            "%d:%d:%d:%d:%d:%d"
+#define ARGUMENT_WINDOW_GRID            "%u:%u:%u:%u:%u:%u"
 #define ARGUMENT_WINDOW_MOVE            "%255[^:]:%f:%f"
 #define ARGUMENT_WINDOW_RESIZE          "%255[^:]:%f:%f"
 #define ARGUMENT_WINDOW_RATIO           "%255[^:]:%f"
@@ -177,7 +177,7 @@ extern bool g_verbose;
 #define ARGUMENT_RULE_KEY_LABEL      "label"
 
 #define ARGUMENT_RULE_VALUE_SPACE '^'
-#define ARGUMENT_RULE_VALUE_GRID  "%d:%d:%d:%d:%d:%d"
+#define ARGUMENT_RULE_VALUE_GRID  "%u:%u:%u:%u:%u:%u"
 /* ----------------------------------------------------------------------------- */
 
 /* --------------------------------DOMAIN SIGNAL-------------------------------- */
@@ -312,7 +312,11 @@ static bool token_is_positive_integer(struct token token, int *value)
         if (!(c >= '0' && c <= '9')) {
             return false;
         }
-        *value = *value * 10 + token_char_int_table[(int)c];
+        int digit = token_char_int_table[(int)c];
+        if (*value > (INT_MAX - digit) / 10) {
+            return false;
+        }
+        *value = *value * 10 + digit;
     }
 
     return true;
@@ -337,7 +341,11 @@ static bool token_is_hexadecimal(struct token token, uint32_t *value)
               (c >= 'A' && c <= 'F'))) {
             return false;
         }
-        *value = *value * 16 + (uint32_t)token_char_int_table[(int)c];
+        uint32_t digit = (uint32_t)token_char_int_table[(int)c];
+        if (*value > (UINT32_MAX - digit) / 16) {
+            return false;
+        }
+        *value = *value * 16 + digit;
     }
 
     return true;
@@ -1451,17 +1459,17 @@ static void handle_domain_config(FILE *rsp, struct token domain, char *message)
         } else if (token_equals(command, COMMAND_CONFIG_MOUSE_MOD)) {
             struct token value = get_token(&message);
             if (!token_is_valid(value)) {
-                fprintf(rsp, "%s\n", mouse_mod_str[g_mouse_state.modifier]);
+                fprintf(rsp, "%s\n", mouse_mod_str[__atomic_load_n(&g_mouse_state.modifier, __ATOMIC_RELAXED)]);
             } else if (token_equals(value, ARGUMENT_CONFIG_MOUSE_MOD_ALT)) {
-                g_mouse_state.modifier = MOUSE_MOD_ALT;
+                __atomic_store_n(&g_mouse_state.modifier, MOUSE_MOD_ALT, __ATOMIC_RELAXED);
             } else if (token_equals(value, ARGUMENT_CONFIG_MOUSE_MOD_SHIFT)) {
-                g_mouse_state.modifier = MOUSE_MOD_SHIFT;
+                __atomic_store_n(&g_mouse_state.modifier, MOUSE_MOD_SHIFT, __ATOMIC_RELAXED);
             } else if (token_equals(value, ARGUMENT_CONFIG_MOUSE_MOD_CMD)) {
-                g_mouse_state.modifier = MOUSE_MOD_CMD;
+                __atomic_store_n(&g_mouse_state.modifier, MOUSE_MOD_CMD, __ATOMIC_RELAXED);
             } else if (token_equals(value, ARGUMENT_CONFIG_MOUSE_MOD_CTRL)) {
-                g_mouse_state.modifier = MOUSE_MOD_CTRL;
+                __atomic_store_n(&g_mouse_state.modifier, MOUSE_MOD_CTRL, __ATOMIC_RELAXED);
             } else if (token_equals(value, ARGUMENT_CONFIG_MOUSE_MOD_FN)) {
-                g_mouse_state.modifier = MOUSE_MOD_FN;
+                __atomic_store_n(&g_mouse_state.modifier, MOUSE_MOD_FN, __ATOMIC_RELAXED);
             } else {
                 daemon_fail(rsp, "unknown value '%.*s' given to command '%.*s' for domain '%.*s'\n", value.length, value.text, command.length, command.text, domain.length, domain.text);
             }

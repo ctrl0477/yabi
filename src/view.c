@@ -406,15 +406,18 @@ struct window_node *window_node_fence(struct window_node *node, int dir)
 
 struct window_node *view_find_min_depth_leaf_node(struct window_node *node)
 {
-    struct window_node *list[256] = { node };
+    if (!node) return NULL;
 
-    for (int i = 0, j = 0; i < 256; ++i) {
+    struct window_node **list = NULL;
+    ts_buf_push(list, node);
+
+    for (int i = 0; i < ts_buf_len(list); ++i) {
         if (window_node_is_leaf(list[i])) {
             return list[i];
         }
 
-        list[++j] = list[i]->left;
-        list[++j] = list[i]->right;
+        if (list[i]->left)  ts_buf_push(list, list[i]->left);
+        if (list[i]->right) ts_buf_push(list, list[i]->right);
     }
 
     return NULL;
@@ -607,6 +610,8 @@ struct window_node *view_remove_window_node(struct view *view, struct window *wi
 
 void view_stack_window_node(struct window_node *node, struct window *window)
 {
+    if (!node || node->window_count >= NODE_MAX_WINDOW_COUNT) return;
+
     int insert_index = node->window_count;
 
     for (int i = 0; i < node->window_count; ++i) {
@@ -701,8 +706,8 @@ uint32_t *view_find_window_list(struct view *view, int *window_count)
     uint32_t *window_list = ts_alloc_list(uint32_t, capacity);
 
     for (struct window_node *node = window_node_find_first_leaf(view->root); node; node = window_node_find_next_leaf(node)) {
-        if (*window_count + node->window_count >= capacity) {
-            ts_expand(window_list, sizeof(uint32_t) * capacity, sizeof(uint32_t) * capacity);
+        while (*window_count + node->window_count >= capacity) {
+            window_list = ts_expand(window_list, sizeof(uint32_t) * (uint64_t)capacity, sizeof(uint32_t) * (uint64_t)capacity);
             capacity *= 2;
         }
 

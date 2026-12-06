@@ -16,12 +16,17 @@ volatile uint64_t __last_cmd_tab_time;
 
 static void update_window_notifications(void)
 {
+    int capacity = g_window_manager.window.count;
+    if (capacity <= 0) return;
+
     int window_count = 0;
-    uint32_t window_list[1024] = {0};
+    uint32_t *window_list = ts_alloc_list(uint32_t, (uint64_t)capacity);
 
     // NOTE(asmvik): Subscribe to all windows because of window_destroyed notifications
     table_for (struct window *window, g_window_manager.window, {
-        window_list[window_count++] = window->id;
+        if (window_count < capacity) {
+            window_list[window_count++] = window->id;
+        }
     })
 
     SLSRequestNotificationsForWindows(g_connection, window_list, window_count);
@@ -45,7 +50,7 @@ static void window_did_receive_focus(struct window_manager *wm, struct mouse_sta
     if (!view) return;
 
     struct window_node *node = view_find_window_node(view, window->id);
-    if (node->window_count <= 1) return;
+    if (!node || node->window_count <= 1) return;
 
     for (int i = 0; i < node->window_count; ++i) {
         if (node->window_order[i] != window->id) continue;
@@ -904,7 +909,7 @@ static EVENT_HANDLER(WINDOW_TITLE_CHANGED)
 
 static EVENT_HANDLER(SLS_WINDOW_DESTROYED)
 {
-    uint32_t wid = (uint64_t)(intptr_t) context;
+    uint32_t wid = (uint32_t)(intptr_t) context;
     debug("%s: %d\n", __FUNCTION__, wid);
 
     struct window *window = window_manager_find_window(&g_window_manager, wid);
@@ -1387,6 +1392,7 @@ static EVENT_HANDLER(MISSION_CONTROL_CHECK_FOR_EXIT)
     if (!mission_control_is_active()) return;
 
     CFArrayRef window_list = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, 0);
+    if (!window_list) return;
     int window_count = CFArrayGetCount(window_list);
     bool found = false;
 
@@ -1512,15 +1518,23 @@ static EVENT_HANDLER(DAEMON_MESSAGE)
     int bytes_read    = 0;
     int bytes_to_read = 0;
 
-    if (read(param1, &bytes_to_read, sizeof(int)) == sizeof(int)) {
-        char *message = ts_alloc_unaligned(bytes_to_read);
+    if (read(param1, &bytes_to_read, sizeof(int)) == sizeof(int) &&
+        bytes_to_read > 0 && (uint64_t)bytes_to_read <= MEGABYTES(1)) {
+        char *message = ts_alloc_unaligned((uint64_t)bytes_to_read + 2);
 
         do {
-            int cur_read = read(param1, message+bytes_read, bytes_to_read-bytes_read);
-            if (cur_read <= 0) break;
+            ssize_t cur_read = read(param1, message + bytes_read, (size_t)(bytes_to_read - bytes_read));
+            if (cur_read < 0) {
+                if (errno == EINTR) continue;
+                break;
+            }
+            if (cur_read == 0) break;
 
-            bytes_read += cur_read;
+            bytes_read += (int)cur_read;
         } while (bytes_read < bytes_to_read);
+
+        message[bytes_to_read] = '\0';
+        message[bytes_to_read + 1] = '\0';
 
         if ((bytes_read == bytes_to_read) && (rsp = fdopen(param1, "w"))) {
             debug_message(__FUNCTION__, message);

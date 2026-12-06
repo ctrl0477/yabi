@@ -57,43 +57,74 @@ static bool event_signal_filter(struct event_signal *es, struct signal *signal)
     }
 }
 
-void event_signal_flush(void)
+static char **event_signal_build_envp(struct event_signal *es)
 {
-    if (!g_signal_storage.used) return;
+    extern char **environ;
 
-    pid_t pid = fork();
-    if (pid) {
-        g_signal_storage.used = 0;
-        return;
+    int base_count = 0;
+    if (environ) {
+        while (environ[base_count]) ++base_count;
     }
 
-    int size  = sizeof(struct event_signal);
-    int count = g_signal_storage.used / size;
+    char **envp = ts_alloc_list(char *, (uint64_t)base_count + 5);
+    int out_count = 0;
 
-    for (int i = 0; i < count; ++i) {
-        struct event_signal *es = g_signal_storage.memory + (i * size);
+    for (int i = 0; i < base_count; ++i) {
+        bool overridden = false;
+        for (int k = 0; k < 4; ++k) {
+            if (!es->arg_name[k]) continue;
+            size_t name_len = strlen(es->arg_name[k]);
+            if (strncmp(environ[i], es->arg_name[k], name_len) == 0 && environ[i][name_len] == '=') {
+                overridden = true;
+                break;
+            }
+        }
+        if (!overridden) {
+            envp[out_count++] = environ[i];
+        }
+    }
+
+    for (int k = 0; k < 4; ++k) {
+        if (!es->arg_name[k] || !es->arg_value[k]) continue;
+        size_t len = strlen(es->arg_name[k]) + 1 + strlen(es->arg_value[k]) + 1;
+        char *entry = ts_alloc_unaligned(len);
+        snprintf(entry, len, "%s=%s", es->arg_name[k], es->arg_value[k]);
+        envp[out_count++] = entry;
+    }
+
+    envp[out_count] = NULL;
+    return envp;
+}
+
+void event_signal_flush(void)
+{
+    uint64_t used = __atomic_exchange_n(&g_signal_storage.used, 0, __ATOMIC_ACQ_REL);
+    if (!used) return;
+
+    uint64_t size  = sizeof(struct event_signal);
+    uint64_t count = used / size;
+
+    for (uint64_t i = 0; i < count; ++i) {
+        struct event_signal *es = (struct event_signal *)((uint8_t *)g_signal_storage.memory + (i * size));
 
         int signal_count = buf_len(g_signal_event[es->type]);
         debug("%s: transmitting %s to %d subscriber(s)\n", __FUNCTION__, signal_type_str[es->type], signal_count);
 
+        char **envp = NULL;
         for (int j = 0; j < signal_count; ++j) {
             struct signal *signal = &g_signal_event[es->type][j];
             if (event_signal_filter(es, signal)) continue;
 
-            int pid = fork();
-            if (pid) continue;
+            if (!envp) envp = event_signal_build_envp(es);
 
-            if (es->arg_name[0]) setenv(es->arg_name[0], es->arg_value[0], 1);
-            if (es->arg_name[1]) setenv(es->arg_name[1], es->arg_value[1], 1);
-            if (es->arg_name[2]) setenv(es->arg_name[2], es->arg_value[2], 1);
-            if (es->arg_name[3]) setenv(es->arg_name[3], es->arg_value[3], 1);
-
-            char *exec[] = { "/usr/bin/env", "sh", "-c", signal->command, NULL};
-            exit(execvp(exec[0], exec));
+            pid_t child_pid = 0;
+            char *argv[] = { "/usr/bin/env", "sh", "-c", signal->command, NULL };
+            int err = posix_spawn(&child_pid, "/usr/bin/env", NULL, NULL, argv, envp);
+            if (err != 0) {
+                warn("%s: failed to spawn signal command '%s' (err=%d)\n", __FUNCTION__, signal->command, err);
+            }
         }
     }
-
-    exit(EXIT_SUCCESS);
 }
 
 void event_signal_push(enum signal_type type, void *context)
@@ -104,18 +135,19 @@ void event_signal_push(enum signal_type type, void *context)
     uint64_t arg_size = 128;
     uint64_t size = sizeof(struct event_signal);
 
-    uint64_t used = __atomic_fetch_add(&g_signal_storage.used, size, __ATOMIC_RELAXED);
-    struct event_signal *es = g_signal_storage.memory + used;
+    uint64_t used = __atomic_load_n(&g_signal_storage.used, __ATOMIC_RELAXED);
+    for (;;) {
+        if (used + size > g_signal_storage.size) {
+            warn("%s: signal storage full, dropping %s\n", __FUNCTION__, signal_type_str[type]);
+            return;
+        }
+        if (__atomic_compare_exchange_n(&g_signal_storage.used, &used, used + size, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
+            break;
+        }
+    }
 
-    es->type         = type;
-    es->arg_name[0]  = NULL;
-    es->arg_name[1]  = NULL;
-    es->arg_name[2]  = NULL;
-    es->arg_name[3]  = NULL;
-    es->arg_value[0] = NULL;
-    es->arg_value[1] = NULL;
-    es->arg_value[2] = NULL;
-    es->arg_value[3] = NULL;
+    struct event_signal *es = (struct event_signal *)((uint8_t *)g_signal_storage.memory + used);
+    *es = (struct event_signal){ .type = type };
 
     switch (type) {
     default: break;
@@ -407,6 +439,7 @@ static void event_signal_serialise(FILE *rsp, struct signal *signal, enum signal
 
     char *escaped_app   = app   ? ts_string_escape(app)   : NULL;
     char *escaped_title = title ? ts_string_escape(title) : NULL;
+    char *escaped_label = signal->label ? ts_string_escape(signal->label) : NULL;
     char *escaped_cmd   = cmd   ? ts_string_escape(cmd)   : NULL;
 
     fprintf(rsp,
@@ -420,7 +453,7 @@ static void event_signal_serialise(FILE *rsp, struct signal *signal, enum signal
             "\t\"action\":\"%s\"\n"
             "}",
             index,
-            signal->label ? signal->label : "",
+            escaped_label ? escaped_label : signal->label ? signal->label : "",
             escaped_app ? escaped_app : app ? app : "",
             escaped_title ? escaped_title : title ? title : "",
             json_optional_bool(signal->active),
@@ -444,7 +477,7 @@ void event_signal_list(FILE *rsp)
 
         for (int j = 0; j < count; ++j) {
             event_signal_serialise(rsp, &g_signal_event[i][j], i, signal_index);
-            if (j < buf_len(g_signal_event[i]) - 1) fprintf(rsp, ",");
+            if (j < count - 1) fprintf(rsp, ",");
             ++signal_index;
         }
 

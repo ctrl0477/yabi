@@ -30,10 +30,12 @@ static inline bool socket_open(int *sockfd)
 
 static inline bool socket_connect(int sockfd, char *socket_path)
 {
-    struct sockaddr_un socket_address;
+    struct sockaddr_un socket_address = {0};
     socket_address.sun_family = AF_UNIX;
 
-    snprintf(socket_address.sun_path, sizeof(socket_address.sun_path), "%s", socket_path);
+    int written = snprintf(socket_address.sun_path, sizeof(socket_address.sun_path), "%s", socket_path);
+    if (written < 0 || (size_t)written >= sizeof(socket_address.sun_path)) return false;
+
     return connect(sockfd, (struct sockaddr *) &socket_address, sizeof(socket_address)) != -1;
 }
 
@@ -68,19 +70,22 @@ static inline bool string_equals(const char *a, const char *b)
 
 static inline char *ts_string_escape(char *s)
 {
+    if (!s) return NULL;
+
     char *cursor = s;
     int num_replacements = 0;
 
     while (*cursor) {
-        if ((*cursor == '"') ||
-            (*cursor == '\\') ||
-            (*cursor == '\b') ||
-            (*cursor == '\f') ||
-            (*cursor == '\n') ||
-            (*cursor == '\r') ||
-            (*cursor == '\t')) {
+        unsigned char c = (unsigned char)*cursor;
+        if ((c == '"') ||
+            (c == '\\') ||
+            (c == '\b') ||
+            (c == '\f') ||
+            (c == '\n') ||
+            (c == '\r') ||
+            (c == '\t')) {
             ++num_replacements;
-        } else if (*cursor >= 0x00 && *cursor <= 0x1f) {
+        } else if (c < 0x20) {
             num_replacements += 5;
         }
 
@@ -90,38 +95,39 @@ static inline char *ts_string_escape(char *s)
     if (num_replacements == 0) return NULL;
 
     int size_in_bytes = (int)(cursor - s) + num_replacements;
-    char *result = ts_alloc_unaligned(sizeof(char) * (size_in_bytes+1));
+    char *result = ts_alloc_unaligned(sizeof(char) * (size_in_bytes + 1));
     result[size_in_bytes] = '\0';
 
-    for (char *dst = result, *cursor = s; *cursor; ++cursor) {
-        if (*cursor == '"') {
+    for (char *dst = result, *src = s; *src; ++src) {
+        unsigned char c = (unsigned char)*src;
+        if (c == '"') {
             *dst++ = '\\';
             *dst++ = '"';
-        } else if (*cursor == '\\') {
+        } else if (c == '\\') {
             *dst++ = '\\';
             *dst++ = '\\';
-        } else if (*cursor == '\b') {
+        } else if (c == '\b') {
             *dst++ = '\\';
             *dst++ = 'b';
-        } else if (*cursor == '\f') {
+        } else if (c == '\f') {
             *dst++ = '\\';
             *dst++ = 'f';
-        } else if (*cursor == '\n') {
+        } else if (c == '\n') {
             *dst++ = '\\';
             *dst++ = 'n';
-        } else if (*cursor == '\r') {
+        } else if (c == '\r') {
             *dst++ = '\\';
             *dst++ = 'r';
-        } else if (*cursor == '\t') {
+        } else if (c == '\t') {
             *dst++ = '\\';
             *dst++ = 't';
-        } else if (*cursor >= 0x00 && *cursor <= 0x1f) {
+        } else if (c < 0x20) {
             *dst++ = '\\';
             *dst++ = 'u';
-            sprintf(dst, "%04x", (int)*cursor);
+            snprintf(dst, 5, "%04x", (unsigned int)c);
             dst += 4;
         } else {
-            *dst++ = *cursor;
+            *dst++ = *src;
         }
     }
 
@@ -130,15 +136,19 @@ static inline char *ts_string_escape(char *s)
 
 static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int count, CFNumberType type)
 {
-    CFNumberRef temp[count];
+    if (count <= 0) return CFArrayCreate(NULL, NULL, 0, &kCFTypeArrayCallBacks);
+
+    CFNumberRef *temp = ts_alloc_list(CFNumberRef, (uint64_t)count);
+    int created = 0;
 
     for (int i = 0; i < count; ++i) {
-        temp[i] = CFNumberCreate(NULL, type, ((char *)values) + (size * i));
+        CFNumberRef num = CFNumberCreate(NULL, type, ((char *)values) + (size * (size_t)i));
+        if (num) temp[created++] = num;
     }
 
-    CFArrayRef result = CFArrayCreate(NULL, (const void **)temp, count, &kCFTypeArrayCallBacks);
+    CFArrayRef result = CFArrayCreate(NULL, (const void **)temp, created, &kCFTypeArrayCallBacks);
 
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0; i < created; ++i) {
         CFRelease(temp[i]);
     }
 
@@ -147,8 +157,10 @@ static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int cou
 
 static inline char *ts_cfstring_copy(CFStringRef string)
 {
+    if (!string) return NULL;
     CFIndex num_bytes = CFStringGetMaximumSizeForEncoding(CFStringGetLength(string), kCFStringEncodingUTF8);
-    char *result = ts_alloc_unaligned(num_bytes + 1);
+    if (num_bytes == kCFNotFound) return NULL;
+    char *result = ts_alloc_unaligned((uint64_t)num_bytes + 1);
 
     if (!CFStringGetCString(string, result, num_bytes + 1, kCFStringEncodingUTF8)) {
         result = NULL;
@@ -159,8 +171,10 @@ static inline char *ts_cfstring_copy(CFStringRef string)
 
 static inline char *cfstring_copy(CFStringRef string)
 {
+    if (!string) return NULL;
     CFIndex num_bytes = CFStringGetMaximumSizeForEncoding(CFStringGetLength(string), kCFStringEncodingUTF8);
-    char *result = malloc(num_bytes + 1);
+    if (num_bytes == kCFNotFound) return NULL;
+    char *result = malloc((size_t)num_bytes + 1);
     if (!result) return NULL;
 
     if (!CFStringGetCString(string, result, num_bytes + 1, kCFStringEncodingUTF8)) {
@@ -211,7 +225,7 @@ static inline bool file_exists(char *filename)
         return false;
     }
 
-    if (buffer.st_mode & S_IFDIR) {
+    if (S_ISDIR(buffer.st_mode)) {
         return false;
     }
 
@@ -220,13 +234,7 @@ static inline bool file_exists(char *filename)
 
 static inline bool file_can_execute(char *filename)
 {
-    struct stat buffer;
-
-    if (stat(filename, &buffer) != 0) {
-        return false;
-    }
-
-    return (buffer.st_mode & S_IXUSR);
+    return access(filename, X_OK) == 0;
 }
 
 static bool get_config_file(char *restrict filename, char *restrict buffer, int buffer_size)
@@ -259,13 +267,19 @@ static void exec_config_file(char *config_file, int config_file_size)
         return;
     }
 
-    int pid = fork();
-    if (pid == 0) {
-        char **exec = file_can_execute(config_file)
-                    ? (char*[]){ "/usr/bin/env", "sh", "-c", config_file, NULL}
-                    : (char*[]){ "/usr/bin/env", "sh", config_file, NULL};
-        exit(execvp(exec[0], exec));
-    } else if (pid == -1) {
+    extern char **environ;
+    pid_t pid = 0;
+    int err;
+
+    if (file_can_execute(config_file)) {
+        char *argv[] = { config_file, NULL };
+        err = posix_spawn(&pid, config_file, NULL, NULL, argv, environ);
+    } else {
+        char *argv[] = { "/usr/bin/env", "sh", config_file, NULL };
+        err = posix_spawn(&pid, "/usr/bin/env", NULL, NULL, argv, environ);
+    }
+
+    if (err != 0) {
         warn("yabi: failed to load config file '%s'\n", config_file);
     }
 }
@@ -289,16 +303,20 @@ static inline uint32_t ax_window_id(AXUIElementRef ref)
 
 static inline pid_t ax_window_pid(AXUIElementRef ref)
 {
-    return *(pid_t *)((void *) ref + 0x10);
+    pid_t pid = 0;
+    AXUIElementGetPid(ref, &pid);
+    return pid;
 }
 
 static inline bool ax_enhanced_userinterface(AXUIElementRef ref)
 {
     Boolean result = 0;
-    CFTypeRef value;
+    CFTypeRef value = NULL;
 
-    if (AXUIElementCopyAttributeValue(ref, kAXEnhancedUserInterface, &value) == kAXErrorSuccess) {
-        result = CFBooleanGetValue(value);
+    if (AXUIElementCopyAttributeValue(ref, kAXEnhancedUserInterface, &value) == kAXErrorSuccess && value) {
+        if (CFGetTypeID(value) == CFBooleanGetTypeID()) {
+            result = CFBooleanGetValue(value);
+        }
         CFRelease(value);
     }
 
@@ -306,12 +324,13 @@ static inline bool ax_enhanced_userinterface(AXUIElementRef ref)
 }
 
 #define AX_ENHANCED_UI_WORKAROUND(r, c) \
-{\
-    bool eui = ax_enhanced_userinterface(r); \
-    if (eui) AXUIElementSetAttributeValue(r, kAXEnhancedUserInterface, kCFBooleanFalse); \
+do { \
+    AXUIElementRef _ax_ref = (r); \
+    bool _ax_eui = ax_enhanced_userinterface(_ax_ref); \
+    if (_ax_eui) AXUIElementSetAttributeValue(_ax_ref, kAXEnhancedUserInterface, kCFBooleanFalse); \
     c \
-    if (eui) AXUIElementSetAttributeValue(r, kAXEnhancedUserInterface, kCFBooleanTrue); \
-}
+    if (_ax_eui) AXUIElementSetAttributeValue(_ax_ref, kAXEnhancedUserInterface, kCFBooleanTrue); \
+} while (0)
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -331,11 +350,11 @@ static inline bool cgrect_contains_point(CGRect r, CGPoint p)
 
 static inline bool triangle_contains_point(CGPoint t[3], CGPoint p)
 {
-    float l1 = (p.x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (p.y - t[0].y);
-    float l2 = (p.x - t[1].x) * (t[0].y - t[1].y) - (t[0].x - t[1].x) * (p.y - t[1].y);
-    float l3 = (p.x - t[2].x) * (t[1].y - t[2].y) - (t[1].x - t[2].x) * (p.y - t[2].y);
+    CGFloat l1 = (p.x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (p.y - t[0].y);
+    CGFloat l2 = (p.x - t[1].x) * (t[0].y - t[1].y) - (t[0].x - t[1].x) * (p.y - t[1].y);
+    CGFloat l3 = (p.x - t[2].x) * (t[1].y - t[2].y) - (t[1].x - t[2].x) * (p.y - t[2].y);
 
-    return (l1 > 0.0f && l2 > 0.0f && l3 > 0.0f) || (l1 < 0.0f && l2 < 0.0f && l3 < 0.0f);
+    return (l1 > 0.0 && l2 > 0.0 && l3 > 0.0) || (l1 < 0.0 && l2 < 0.0 && l3 < 0.0);
 }
 
 static inline int regex_match(bool valid, regex_t *regex, const char *match)

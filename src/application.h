@@ -23,25 +23,28 @@ typedef OBSERVER_CALLBACK(observer_callback);
                                              AX_APPLICATION_WINDOW_RESIZED |\
                                              AX_APPLICATION_WINDOW_TITLE_CHANGED)
 
-static const char *ax_error_str[] =
+static inline const char *ax_error_to_string(AXError err)
 {
-    [-kAXErrorSuccess]                           = "kAXErrorSuccess",
-    [-kAXErrorFailure]                           = "kAXErrorFailure",
-    [-kAXErrorIllegalArgument]                   = "kAXErrorIllegalArgument",
-    [-kAXErrorInvalidUIElement]                  = "kAXErrorInvalidUIElement",
-    [-kAXErrorInvalidUIElementObserver]          = "kAXErrorInvalidUIElementObserver",
-    [-kAXErrorCannotComplete]                    = "kAXErrorCannotComplete",
-    [-kAXErrorAttributeUnsupported]              = "kAXErrorAttributeUnsupported",
-    [-kAXErrorActionUnsupported]                 = "kAXErrorActionUnsupported",
-    [-kAXErrorNotificationUnsupported]           = "kAXErrorNotificationUnsupported",
-    [-kAXErrorNotImplemented]                    = "kAXErrorNotImplemented",
-    [-kAXErrorNotificationAlreadyRegistered]     = "kAXErrorNotificationAlreadyRegistered",
-    [-kAXErrorNotificationNotRegistered]         = "kAXErrorNotificationNotRegistered",
-    [-kAXErrorAPIDisabled]                       = "kAXErrorAPIDisabled",
-    [-kAXErrorNoValue]                           = "kAXErrorNoValue",
-    [-kAXErrorParameterizedAttributeUnsupported] = "kAXErrorParameterizedAttributeUnsupported",
-    [-kAXErrorNotEnoughPrecision]                = "kAXErrorNotEnoughPrecision"
-};
+    switch (err) {
+    case kAXErrorSuccess:                           return "kAXErrorSuccess";
+    case kAXErrorFailure:                           return "kAXErrorFailure";
+    case kAXErrorIllegalArgument:                   return "kAXErrorIllegalArgument";
+    case kAXErrorInvalidUIElement:                  return "kAXErrorInvalidUIElement";
+    case kAXErrorInvalidUIElementObserver:          return "kAXErrorInvalidUIElementObserver";
+    case kAXErrorCannotComplete:                    return "kAXErrorCannotComplete";
+    case kAXErrorAttributeUnsupported:              return "kAXErrorAttributeUnsupported";
+    case kAXErrorActionUnsupported:                 return "kAXErrorActionUnsupported";
+    case kAXErrorNotificationUnsupported:           return "kAXErrorNotificationUnsupported";
+    case kAXErrorNotImplemented:                    return "kAXErrorNotImplemented";
+    case kAXErrorNotificationAlreadyRegistered:     return "kAXErrorNotificationAlreadyRegistered";
+    case kAXErrorNotificationNotRegistered:         return "kAXErrorNotificationNotRegistered";
+    case kAXErrorAPIDisabled:                       return "kAXErrorAPIDisabled";
+    case kAXErrorNoValue:                           return "kAXErrorNoValue";
+    case kAXErrorParameterizedAttributeUnsupported: return "kAXErrorParameterizedAttributeUnsupported";
+    case kAXErrorNotEnoughPrecision:                return "kAXErrorNotEnoughPrecision";
+    default:                                        return "kAXErrorUnknown";
+    }
+}
 
 static const char *ax_application_notification_str[] =
 {
