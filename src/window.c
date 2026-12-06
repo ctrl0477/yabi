@@ -815,10 +815,16 @@ err:
     return result;
 }
 
-uint32_t window_parent(uint32_t wid)
+struct window_sls_info
 {
-    uint32_t parent_wid = 0;
+    uint32_t parent_wid;
+    int level;
+    uint64_t tags;
+};
 
+static bool window_sls_query(uint32_t wid, struct window_sls_info *out)
+{
+    bool found = false;
     CFArrayRef window_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
 
     CFTypeRef query = SLSWindowQueryWindows(g_connection, window_ref, 1);
@@ -827,10 +833,11 @@ uint32_t window_parent(uint32_t wid)
     CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
     if (!iterator) goto err1;
 
-    if (SLSWindowIteratorGetCount(iterator) == 1) {
-        if (SLSWindowIteratorAdvance(iterator)) {
-            parent_wid = SLSWindowIteratorGetParentID(iterator);
-        }
+    if (SLSWindowIteratorGetCount(iterator) == 1 && SLSWindowIteratorAdvance(iterator)) {
+        out->parent_wid = SLSWindowIteratorGetParentID(iterator);
+        out->level      = SLSWindowIteratorGetLevel(iterator);
+        out->tags       = SLSWindowIteratorGetTags(iterator);
+        found = true;
     }
 
     CFRelease(iterator);
@@ -839,34 +846,19 @@ err1:
 err2:
     CFRelease(window_ref);
 
-    return parent_wid;
+    return found;
+}
+
+uint32_t window_parent(uint32_t wid)
+{
+    struct window_sls_info info = {0};
+    return window_sls_query(wid, &info) ? info.parent_wid : 0;
 }
 
 int window_level(uint32_t wid)
 {
-    int level = 0;
-
-    CFArrayRef window_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
-
-    CFTypeRef query = SLSWindowQueryWindows(g_connection, window_ref, 1);
-    if (!query) goto err2;
-
-    CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
-    if (!iterator) goto err1;
-
-    if (SLSWindowIteratorGetCount(iterator) == 1) {
-        if (SLSWindowIteratorAdvance(iterator)) {
-            level = SLSWindowIteratorGetLevel(iterator);
-        }
-    }
-
-    CFRelease(iterator);
-err1:
-    CFRelease(query);
-err2:
-    CFRelease(window_ref);
-
-    return level;
+    struct window_sls_info info = {0};
+    return window_sls_query(wid, &info) ? info.level : 0;
 }
 
 static int SLSGetWindowSubLevel__Internal(int cid, uint32_t wid)
@@ -888,7 +880,9 @@ static int SLSGetWindowSubLevel__Internal(int cid, uint32_t wid)
     msg.header.msgh_remote_port = CGSGetConnectionPortById(cid);
     msg.header.msgh_local_port = mig_get_special_reply_port();
     msg.header.msgh_id = (workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) ? 0x76E3 : 0x73C3;
-    mach_msg(&msg.header, MACH_SEND_MSG|MACH_RCV_MSG, 0x24, 0x30, msg.header.msgh_local_port, 0, 0);
+    if (mach_msg(&msg.header, MACH_SEND_MSG | MACH_RCV_MSG, 0x24, 0x30, msg.header.msgh_local_port, 0, 0) != KERN_SUCCESS) {
+        return 0;
+    }
 
     return msg.sub_level;
 }
@@ -904,28 +898,8 @@ int window_sub_level(uint32_t wid)
 
 uint64_t window_tags(uint32_t wid)
 {
-    uint64_t tags = 0;
-    CFArrayRef window_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
-
-    CFTypeRef query = SLSWindowQueryWindows(g_connection, window_ref, 1);
-    if (!query) goto err2;
-
-    CFTypeRef iterator = SLSWindowQueryResultCopyWindows(query);
-    if (!iterator) goto err1;
-
-    if (SLSWindowIteratorGetCount(iterator) == 1) {
-        if (SLSWindowIteratorAdvance(iterator)) {
-            tags = SLSWindowIteratorGetTags(iterator);
-        }
-    }
-
-    CFRelease(iterator);
-err1:
-    CFRelease(query);
-err2:
-    CFRelease(window_ref);
-
-    return tags;
+    struct window_sls_info info = {0};
+    return window_sls_query(wid, &info) ? info.tags : 0;
 }
 
 CFStringRef window_ax_role(struct window *window)

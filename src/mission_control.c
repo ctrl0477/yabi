@@ -6,16 +6,16 @@ extern volatile uint64_t __last_cmd_tab_time;
 #pragma clang diagnostic ignored "-Wunused-parameter"
 static CONNECTION_CALLBACK(connection_handler)
 {
-    if (type == 1327) {
+    if (type == SLS_EVENT_SPACE_CREATED) {
         uint64_t sid; memcpy(&sid, data, sizeof(uint64_t));
         event_loop_post(&g_event_loop, SLS_SPACE_CREATED, (void *) (intptr_t) sid , 0);
-    } else if (type == 1328) {
+    } else if (type == SLS_EVENT_SPACE_DESTROYED) {
         uint64_t sid; memcpy(&sid, data, sizeof(uint64_t));
         event_loop_post(&g_event_loop, SLS_SPACE_DESTROYED, (void *) (intptr_t) sid, 0);
-    } else if (type == 804) {
+    } else if (type == SLS_EVENT_WINDOW_DESTROYED) {
         uint32_t wid; memcpy(&wid, data, sizeof(uint32_t));
         event_loop_post(&g_event_loop, SLS_WINDOW_DESTROYED, (void *) (intptr_t) wid, 0);
-    } else if (type == 1202) {
+    } else if (type == SLS_EVENT_CMD_TAB) {
         __atomic_store_n(&__last_cmd_tab_time, read_os_timer(), __ATOMIC_RELEASE);
     }
 }

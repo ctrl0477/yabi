@@ -75,8 +75,8 @@ static MOUSE_HANDLER(mouse_handler)
         event_loop_post(&g_event_loop, MOUSE_MOVED, (void *) CFRetain(event), mod);
     } break;
     case /* kCGSEventDockControl */ 30: {
-        int type = CGEventGetIntegerValueField(event, /* kCGEventGestureHIDType */ 110);
-        if (type == /* kIOHIDEventTypeDockSwipe */ 23) {
+        int hid_type = CGEventGetIntegerValueField(event, /* kCGEventGestureHIDType */ 110);
+        if (hid_type == /* kIOHIDEventTypeDockSwipe */ 23) {
             int motion = CGEventGetIntegerValueField(event, /* kCGEventGestureSwipeMotion */ 123);
             if (motion == /* kCGGestureMotionHorizontal */ 1) {
                 int phase = CGEventGetIntegerValueField(event, /* kCGEventGesturePhase */ 132);

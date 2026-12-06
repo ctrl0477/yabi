@@ -156,25 +156,36 @@ static CFComparisonResult display_manager_coordinate_comparator(CFTypeRef a, CFT
     return kCFCompareEqualTo;
 }
 
+static CFArrayRef display_manager_copy_ordered_displays(void)
+{
+    CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
+    if (!displays) return NULL;
+
+    CFIndex count = CFArrayGetCount(displays);
+    if (count > 0 && g_display_manager.order != DISPLAY_ARRANGEMENT_ORDER_DEFAULT) {
+        CFMutableArrayRef mut_displays = CFArrayCreateMutableCopy(NULL, count, displays);
+        CFArraySortValues(mut_displays, CFRangeMake(0, count), &display_manager_coordinate_comparator, (void *)(uintptr_t) g_display_manager.order);
+        CFRelease(displays);
+        displays = mut_displays;
+    }
+
+    return displays;
+}
+
 int display_manager_display_id_arrangement(uint32_t did)
 {
     int result = 0;
 
     CFStringRef uuid = display_uuid(did);
-    if (!uuid) goto out;
+    if (!uuid) return 0;
 
-    CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
-    if (!displays) goto err;
-
-    int count = CFArrayGetCount(displays);
-    if (!count) goto empty;
-
-    if (g_display_manager.order != DISPLAY_ARRANGEMENT_ORDER_DEFAULT) {
-        CFMutableArrayRef mut_displays = CFArrayCreateMutableCopy(NULL, count, displays);
-        CFArraySortValues(mut_displays, CFRangeMake(0, count), &display_manager_coordinate_comparator, (void *)(uintptr_t) g_display_manager.order);
-        CFRelease(displays); displays = mut_displays;
+    CFArrayRef displays = display_manager_copy_ordered_displays();
+    if (!displays) {
+        CFRelease(uuid);
+        return 0;
     }
 
+    int count = (int)CFArrayGetCount(displays);
     for (int i = 0; i < count; ++i) {
         if (CFEqual(CFArrayGetValueAtIndex(displays, i), uuid)) {
             result = i + 1;
@@ -182,30 +193,21 @@ int display_manager_display_id_arrangement(uint32_t did)
         }
     }
 
-empty:
     CFRelease(displays);
-err:
     CFRelease(uuid);
-out:
     return result;
 }
 
 CFStringRef display_manager_arrangement_display_uuid(int arrangement)
 {
     CFStringRef result = NULL;
-    CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
+    CFArrayRef displays = display_manager_copy_ordered_displays();
     if (!displays) return NULL;
 
-    int count = CFArrayGetCount(displays);
+    int count = (int)CFArrayGetCount(displays);
     int index = arrangement - 1;
 
     if (in_range_ie(index, 0, count)) {
-        if (g_display_manager.order != DISPLAY_ARRANGEMENT_ORDER_DEFAULT) {
-            CFMutableArrayRef mut_displays = CFArrayCreateMutableCopy(NULL, count, displays);
-            CFArraySortValues(mut_displays, CFRangeMake(0, count), &display_manager_coordinate_comparator, (void *)(uintptr_t) g_display_manager.order);
-            CFRelease(displays); displays = mut_displays;
-        }
-
         result = CFRetain(CFArrayGetValueAtIndex(displays, index));
     }
 
@@ -352,6 +354,29 @@ uint32_t *display_manager_active_display_list(int *count)
     uint32_t *result = ts_alloc_list(uint32_t, display_count);
     CGGetActiveDisplayList(display_count, result, (uint32_t*)count);
     return result;
+}
+
+uint64_t *display_manager_all_space_list(int *count)
+{
+    *count = 0;
+
+    int display_count = 0;
+    uint32_t *display_list = display_manager_active_display_list(&display_count);
+    if (!display_list) return NULL;
+
+    uint64_t *space_list = NULL;
+    for (int i = 0; i < display_count; ++i) {
+        int list_count = 0;
+        uint64_t *list = display_space_list(display_list[i], &list_count);
+        if (!list) continue;
+
+        for (int j = 0; j < list_count; ++j) {
+            ts_buf_push(space_list, list[j]);
+        }
+    }
+
+    *count = ts_buf_len(space_list);
+    return space_list;
 }
 
 static AXUIElementRef display_manager_find_element_at_point(CGPoint point)

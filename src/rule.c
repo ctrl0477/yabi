@@ -56,17 +56,10 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
 
 void rule_combine_effects(struct rule_effects *effects, struct rule_effects *result)
 {
-    if (effects->did) {
-        result->did = effects->did;
-        if (rule_effects_check_flag(effects, RULE_FOLLOW_SPACE)) {
-            rule_effects_set_flag(result, RULE_FOLLOW_SPACE);
-        } else {
-            rule_effects_clear_flag(result, RULE_FOLLOW_SPACE);
-        }
-    }
+    if (effects->did) result->did = effects->did;
+    if (effects->sid) result->sid = effects->sid;
 
-    if (effects->sid) {
-        result->sid = effects->sid;
+    if (effects->did || effects->sid) {
         if (rule_effects_check_flag(effects, RULE_FOLLOW_SPACE)) {
             rule_effects_set_flag(result, RULE_FOLLOW_SPACE);
         } else {
@@ -79,12 +72,7 @@ void rule_combine_effects(struct rule_effects *effects, struct rule_effects *res
     if (effects->fullscreen != RULE_PROP_UD) result->fullscreen = effects->fullscreen;
 
     if (effects->grid[0] != 0 && effects->grid[1] != 0) {
-        result->grid[0] = effects->grid[0];
-        result->grid[1] = effects->grid[1];
-        result->grid[2] = effects->grid[2];
-        result->grid[3] = effects->grid[3];
-        result->grid[4] = effects->grid[4];
-        result->grid[5] = effects->grid[5];
+        memcpy(result->grid, effects->grid, sizeof(result->grid));
     }
 }
 
@@ -106,32 +94,29 @@ void rule_reapply_all(void)
     })
 }
 
-bool rule_reapply_by_index(int index)
+static int rule_find_index_by_label(const char *label)
 {
     for (int i = 0; i < buf_len(g_window_manager.rules); ++i) {
-        if (i == index) {
-            if (!rule_check_flag(&g_window_manager.rules[i], RULE_ONE_SHOT)) {
-                rule_apply(&g_window_manager.rules[i]);
-            }
-            return true;
+        if (string_equals(g_window_manager.rules[i].label, label)) {
+            return i;
         }
     }
+    return -1;
+}
 
-    return false;
+bool rule_reapply_by_index(int index)
+{
+    if (index < 0 || index >= buf_len(g_window_manager.rules)) return false;
+
+    if (!rule_check_flag(&g_window_manager.rules[index], RULE_ONE_SHOT)) {
+        rule_apply(&g_window_manager.rules[index]);
+    }
+    return true;
 }
 
 bool rule_reapply_by_label(char *label)
 {
-    for (int i = 0; i < buf_len(g_window_manager.rules); ++i) {
-        if (string_equals(g_window_manager.rules[i].label, label)) {
-            if (!rule_check_flag(&g_window_manager.rules[i], RULE_ONE_SHOT)) {
-                rule_apply(&g_window_manager.rules[i]);
-            }
-            return true;
-        }
-    }
-
-    return false;
+    return rule_reapply_by_index(rule_find_index_by_label(label));
 }
 
 void rule_apply(struct rule *rule)
@@ -158,28 +143,16 @@ void rule_add(struct rule *rule)
 
 bool rule_remove_by_index(int index)
 {
-    for (int i = 0; i < buf_len(g_window_manager.rules); ++i) {
-        if (i == index) {
-            rule_destroy(&g_window_manager.rules[i]);
-            buf_del(g_window_manager.rules, i);
-            return true;
-        }
-    }
+    if (index < 0 || index >= buf_len(g_window_manager.rules)) return false;
 
-    return false;
+    rule_destroy(&g_window_manager.rules[index]);
+    buf_del(g_window_manager.rules, index);
+    return true;
 }
 
 bool rule_remove_by_label(char *label)
 {
-    for (int i = 0; i < buf_len(g_window_manager.rules); ++i) {
-        if (string_equals(g_window_manager.rules[i].label, label)) {
-            rule_destroy(&g_window_manager.rules[i]);
-            buf_del(g_window_manager.rules, i);
-            return true;
-        }
-    }
-
-    return false;
+    return rule_remove_by_index(rule_find_index_by_label(label));
 }
 
 void rule_destroy(struct rule *rule)

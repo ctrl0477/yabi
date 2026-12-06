@@ -39,7 +39,7 @@ int g_layer_above_window_level;
 uint8_t g_event_bytes[0x100];
 
 char g_socket_file[MAXLEN];
-char g_config_file[4096];
+char g_config_file[PATH_MAX];
 char g_lock_file[MAXLEN];
 
 int g_connection;
@@ -308,10 +308,10 @@ int main(int argc, char **argv)
     }
 
     mission_control_observe();
-    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
-    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
-    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1202, NULL);
-    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 804, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_SPACE_CREATED, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_SPACE_DESTROYED, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_CMD_TAB, NULL);
+    SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_WINDOW_DESTROYED, NULL);
 
     window_manager_init(&g_window_manager);
     space_manager_begin(&g_space_manager);

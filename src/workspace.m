@@ -41,13 +41,7 @@ void workspace_application_destroy_running_ns_application(void *ws_context, stru
             // to remove a non-existing observation when it just called us back.
             //
 
-            @try {
-                [application removeObserver:ws_context forKeyPath:@"activationPolicy" context:process];
-            } @catch (NSException * __unused exception) {}
-
-            @try {
-                [application removeObserver:ws_context forKeyPath:@"finishedLaunching" context:process];
-            } @catch (NSException * __unused exception) {}
+            workspace_application_unobserve(ws_context, process);
         }
 
         [application release];

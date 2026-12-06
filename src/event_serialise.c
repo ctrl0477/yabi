@@ -317,11 +317,10 @@ static uint8_t *iss_generate_iohid_payload(CGEventRef event, size_t *out_length)
         payload_length += sizeof(IOHIDVelocityEventData);
     }
 
-    uint8_t *payload = (uint8_t *)malloc(payload_length);
+    uint8_t *payload = (uint8_t *)calloc(1, payload_length);
     if (!payload) {
         return NULL;
     }
-    memset(payload, 0, payload_length);
 
     size_t offset = 0;
 
@@ -376,7 +375,7 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
 
     CFDataRef data = CGEventCreateData(kCFAllocatorDefault, event);
     if (!data) {
-        fprintf(stderr, "ISS: CGEventCreateData failed during augmentation\n");
+        warn("yabi: CGEventCreateData failed during augmentation\n");
         return NULL;
     }
 
@@ -396,7 +395,7 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
     size_t payload_length = 0;
     uint8_t *payload = iss_generate_iohid_payload(event, &payload_length);
     if (!payload) {
-        fprintf(stderr, "ISS: failed to generate IOHID payload\n");
+        warn("yabi: failed to generate IOHID payload\n");
         iss_parsed_event_data_free(&parsed);
         CFRelease(data);
         return NULL;
@@ -409,7 +408,7 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
     CFRelease(data);
 
     if (!new_bytes) {
-        fprintf(stderr, "ISS: failed to serialise augmented CGEvent\n");
+        warn("yabi: failed to serialise augmented CGEvent\n");
         return NULL;
     }
 
@@ -422,7 +421,7 @@ CGEventRef iss_augment_dock_swipe_event(CGEventRef event) {
     CGEventRef result = CGEventCreateFromData(kCFAllocatorDefault, new_data);
     CFRelease(new_data);
     if (!result) {
-        fprintf(stderr, "ISS: CGEventCreateFromData failed during augmentation\n");
+        warn("yabi: CGEventCreateFromData failed during augmentation\n");
     }
 
     return result;

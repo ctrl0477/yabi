@@ -63,4 +63,32 @@ extern CGError SLSRequestNotificationsForWindows(int cid, uint32_t *window_list,
 extern CGError SLSSpaceSetCompatID(int cid, uint64_t sid, int workspace);
 extern CGError SLSSetWindowListWorkspace(int cid, uint32_t *window_list, int window_count, int workspace);
 
+enum sls_connection_event
+{
+    SLS_EVENT_WINDOW_DESTROYED = 804,
+    SLS_EVENT_CMD_TAB          = 1202,
+    SLS_EVENT_SPACE_CREATED    = 1327,
+    SLS_EVENT_SPACE_DESTROYED  = 1328
+};
+
+static inline bool sls_window_is_real(uint64_t tags, uint64_t attributes, uint32_t parent_wid, int level, bool include_minimised)
+{
+    if (parent_wid != 0) return false;
+    if (level != 0 && level != 3 && level != 8) return false;
+
+    bool has_valid_tags = (tags & 0x1) || ((tags & 0x2) && (tags & 0x80000000));
+    if (!has_valid_tags) return false;
+
+    if ((attributes & 0x2) || (tags & 0x400000000000000)) return true;
+
+    if (include_minimised) {
+        if ((attributes == 0x0 || attributes == 0x1) &&
+            ((tags & 0x1000000000000000) || (tags & 0x300000000000000))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 #endif

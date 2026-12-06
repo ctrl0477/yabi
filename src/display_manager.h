@@ -81,6 +81,7 @@ int display_manager_dock_orientation(void);
 CGRect display_manager_dock_rect(void);
 int display_manager_active_display_count(void);
 uint32_t *display_manager_active_display_list(int *count);
+uint64_t *display_manager_all_space_list(int *count);
 uint32_t display_manager_focus_display_with_window_at_point(CGPoint point);
 void display_manager_set_active_display_id(uint32_t did);
 void display_manager_focus_display(uint32_t did, uint64_t sid);

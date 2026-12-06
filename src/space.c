@@ -47,30 +47,11 @@ uint32_t *space_window_list_for_connection(uint64_t *space_list, int space_count
         uint32_t wid = SLSWindowIteratorGetWindowID(iterator);
         int level = SLSWindowIteratorGetLevel(iterator);
 
-        if (include_minimised) {
-            struct window *window = window_manager_find_window(&g_window_manager, wid);
-            if (window) {
-                window_list[window_count++] = wid;
-            } else if (parent_wid == 0) {
-                if (level == 0 || level == 3 || level == 8) {
-                    if (((attributes & 0x2) || (tags & 0x400000000000000)) && (((tags & 0x1)) || ((tags & 0x2) && (tags & 0x80000000)))) {
-                        window_list[window_count++] = wid;
-                    } else if ((attributes == 0x0 || attributes == 0x1) && ((tags & 0x1000000000000000) || (tags & 0x300000000000000)) && (((tags & 0x1)) || ((tags & 0x2) && (tags & 0x80000000)))) {
-                        window_list[window_count++] = wid;
-                    }
-                }
-            }
-        } else {
-            struct window *window = window_manager_find_window(&g_window_manager, wid);
-            if (window && !window_check_flag(window, WINDOW_MINIMISE)) {
-                window_list[window_count++] = wid;
-            } else if (parent_wid == 0) {
-                if (level == 0 || level == 3 || level == 8) {
-                    if (((attributes & 0x2) || (tags & 0x400000000000000)) && (((tags & 0x1)) || ((tags & 0x2) && (tags & 0x80000000)))) {
-                        window_list[window_count++] = wid;
-                    }
-                }
-            }
+        struct window *window = window_manager_find_window(&g_window_manager, wid);
+        if (window && (include_minimised || !window_check_flag(window, WINDOW_MINIMISE))) {
+            window_list[window_count++] = wid;
+        } else if (sls_window_is_real(tags, attributes, parent_wid, level, include_minimised)) {
+            window_list[window_count++] = wid;
         }
     }
 

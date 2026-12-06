@@ -32,6 +32,27 @@ static void update_window_notifications(void)
     SLSRequestNotificationsForWindows(g_connection, window_list, window_count);
 }
 
+static void window_refresh_ax_properties(struct window *window)
+{
+    if (window_ax_can_move(window)) {
+        window_set_flag(window, WINDOW_MOVABLE);
+    } else {
+        window_clear_flag(window, WINDOW_MOVABLE);
+    }
+
+    if (window_ax_can_resize(window)) {
+        window_set_flag(window, WINDOW_RESIZABLE);
+    } else {
+        window_clear_flag(window, WINDOW_RESIZABLE);
+    }
+
+    if (window->role) CFRelease(window->role);
+    window->role = window_ax_role(window);
+
+    if (window->subrole) CFRelease(window->subrole);
+    window->subrole = window_ax_subrole(window);
+}
+
 static void window_did_receive_focus(struct window_manager *wm, struct mouse_state *ms, struct window *window)
 {
     if (wm->focused_window_id != window->id) {
@@ -59,6 +80,37 @@ static void window_did_receive_focus(struct window_manager *wm, struct mouse_sta
         node->window_order[0] = window->id;
 
         break;
+    }
+}
+
+static void handle_active_space_changed(uint64_t sid)
+{
+    if (g_window_manager.menubar_opacity != 1.0f) {
+        float alpha = space_is_fullscreen(sid) ? 1.0f : g_window_manager.menubar_opacity;
+        SLSSetMenuBarInsetAndAlpha(g_connection, 0, 1, alpha);
+    }
+
+    struct view *view = space_manager_find_view(&g_space_manager, sid);
+
+    if (space_manager_refresh_application_windows(&g_space_manager)) {
+        struct window *focused_window = window_manager_focused_window(&g_window_manager);
+        if (focused_window && window_manager_find_lost_focused_event(&g_window_manager, focused_window->id)) {
+            window_did_receive_focus(&g_window_manager, &g_mouse_state, focused_window);
+            window_manager_remove_lost_focused_event(&g_window_manager, focused_window->id);
+        }
+    }
+
+    if (!mission_control_is_active() && space_is_user(sid)) {
+        window_manager_validate_and_check_for_windows_on_space(&g_space_manager, &g_window_manager, sid);
+
+        if (view_is_invalid(view)) {
+            view_update(view);
+        }
+
+        if (view_is_dirty(view)) {
+            window_node_flush(view->root);
+            view_clear_flag(view, VIEW_IS_DIRTY);
+        }
     }
 }
 
@@ -726,23 +778,7 @@ static EVENT_HANDLER(WINDOW_RESIZED)
     }
 
     if (was_fullscreen != is_fullscreen) {
-        if (window_ax_can_move(window)) {
-            window_set_flag(window, WINDOW_MOVABLE);
-        } else {
-            window_clear_flag(window, WINDOW_MOVABLE);
-        }
-
-        if (window_ax_can_resize(window)) {
-            window_set_flag(window, WINDOW_RESIZABLE);
-        } else {
-            window_clear_flag(window, WINDOW_RESIZABLE);
-        }
-
-        if (window->role) CFRelease(window->role);
-        window->role = window_ax_role(window);
-
-        if (window->subrole) CFRelease(window->subrole);
-        window->subrole = window_ax_subrole(window);
+        window_refresh_ax_properties(window);
     }
 
     bool windowed_fullscreen = CGRectEqualToRect(window->windowed_frame, window->frame);
@@ -761,7 +797,7 @@ static EVENT_HANDLER(WINDOW_RESIZED)
             struct view *view = space_manager_tile_window_on_space(&g_space_manager, window, window_space(window->id));
             window_manager_add_managed_window(&g_window_manager, window, view);
         }
-    } else if (!was_fullscreen == !is_fullscreen) {
+    } else {
         if (g_mouse_state.current_action == MOUSE_MODE_MOVE && g_mouse_state.window == window) {
             g_mouse_state.window_frame.size = g_mouse_state.window->frame.size;
         }
@@ -805,24 +841,7 @@ static EVENT_HANDLER(WINDOW_MINIMISED)
 
     debug("%s: %s %d\n", __FUNCTION__, window->application->name, window->id);
     window_set_flag(window, WINDOW_MINIMISE);
-
-    if (window_ax_can_move(window)) {
-        window_set_flag(window, WINDOW_MOVABLE);
-    } else {
-        window_clear_flag(window, WINDOW_MOVABLE);
-    }
-
-    if (window_ax_can_resize(window)) {
-        window_set_flag(window, WINDOW_RESIZABLE);
-    } else {
-        window_clear_flag(window, WINDOW_RESIZABLE);
-    }
-
-    if (window->role) CFRelease(window->role);
-    window->role = window_ax_role(window);
-
-    if (window->subrole) CFRelease(window->subrole);
-    window->subrole = window_ax_subrole(window);
+    window_refresh_ax_properties(window);
 
     if (window->id == g_window_manager.last_window_id) {
         g_window_manager.last_window_id = g_window_manager.focused_window_id;
@@ -848,24 +867,7 @@ static EVENT_HANDLER(WINDOW_DEMINIMISED)
     }
 
     window_clear_flag(window, WINDOW_MINIMISE);
-
-    if (window_ax_can_move(window)) {
-        window_set_flag(window, WINDOW_MOVABLE);
-    } else {
-        window_clear_flag(window, WINDOW_MOVABLE);
-    }
-
-    if (window_ax_can_resize(window)) {
-        window_set_flag(window, WINDOW_RESIZABLE);
-    } else {
-        window_clear_flag(window, WINDOW_RESIZABLE);
-    }
-
-    if (window->role) CFRelease(window->role);
-    window->role = window_ax_role(window);
-
-    if (window->subrole) CFRelease(window->subrole);
-    window->subrole = window_ax_subrole(window);
+    window_refresh_ax_properties(window);
 
     uint64_t sid = space_manager_active_space();
     if (space_manager_is_window_on_space(sid, window)) {
@@ -972,34 +974,8 @@ static EVENT_HANDLER(SPACE_CHANGED)
     g_space_manager.current_space_id = space_manager_active_space();
     __atomic_store_n(&__pending_synthesised_gesture, false, __ATOMIC_RELEASE);
 
-    if (g_window_manager.menubar_opacity != 1.0f) {
-        float alpha = space_is_fullscreen(g_space_manager.current_space_id) ? 1.0f : g_window_manager.menubar_opacity;
-        SLSSetMenuBarInsetAndAlpha(g_connection, 0, 1, alpha);
-    }
-
     debug("%s: %lld\n", __FUNCTION__, g_space_manager.current_space_id);
-    struct view *view = space_manager_find_view(&g_space_manager, g_space_manager.current_space_id);
-
-    if (space_manager_refresh_application_windows(&g_space_manager)) {
-        struct window *focused_window = window_manager_focused_window(&g_window_manager);
-        if (focused_window && window_manager_find_lost_focused_event(&g_window_manager, focused_window->id)) {
-            window_did_receive_focus(&g_window_manager, &g_mouse_state, focused_window);
-            window_manager_remove_lost_focused_event(&g_window_manager, focused_window->id);
-        }
-    }
-
-    if (!mission_control_is_active() && space_is_user(g_space_manager.current_space_id)) {
-        window_manager_validate_and_check_for_windows_on_space(&g_space_manager, &g_window_manager, g_space_manager.current_space_id);
-
-        if (view_is_invalid(view)) {
-            view_update(view);
-        }
-
-        if (view_is_dirty(view)) {
-            window_node_flush(view->root);
-            view_clear_flag(view, VIEW_IS_DIRTY);
-        }
-    }
+    handle_active_space_changed(g_space_manager.current_space_id);
 
     event_signal_push(SIGNAL_SPACE_CHANGED, NULL);
 }
@@ -1024,34 +1000,8 @@ static EVENT_HANDLER(DISPLAY_CHANGED)
         return;
     }
 
-    if (g_window_manager.menubar_opacity != 1.0f) {
-        float alpha = space_is_fullscreen(g_space_manager.current_space_id) ? 1.0f : g_window_manager.menubar_opacity;
-        SLSSetMenuBarInsetAndAlpha(g_connection, 0, 1, alpha);
-    }
-
     debug("%s: %d %lld\n", __FUNCTION__, g_display_manager.current_display_id, g_space_manager.current_space_id);
-    struct view *view = space_manager_find_view(&g_space_manager, g_space_manager.current_space_id);
-
-    if (space_manager_refresh_application_windows(&g_space_manager)) {
-        struct window *focused_window = window_manager_focused_window(&g_window_manager);
-        if (focused_window && window_manager_find_lost_focused_event(&g_window_manager, focused_window->id)) {
-            window_did_receive_focus(&g_window_manager, &g_mouse_state, focused_window);
-            window_manager_remove_lost_focused_event(&g_window_manager, focused_window->id);
-        }
-    }
-
-    if (!mission_control_is_active() && space_is_user(g_space_manager.current_space_id)) {
-        window_manager_validate_and_check_for_windows_on_space(&g_space_manager, &g_window_manager, g_space_manager.current_space_id);
-
-        if (view_is_invalid(view)) {
-            view_update(view);
-        }
-
-        if (view_is_dirty(view)) {
-            window_node_flush(view->root);
-            view_clear_flag(view, VIEW_IS_DIRTY);
-        }
-    }
+    handle_active_space_changed(g_space_manager.current_space_id);
 
     event_signal_push(SIGNAL_DISPLAY_CHANGED, NULL);
 }
