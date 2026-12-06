@@ -185,3 +185,46 @@ TEST_FUNC(window_tab_member_release,
 
     table_free(&wm.window);
 });
+
+TEST_FUNC(default_config_file_creation,
+{
+    char tmp_dir[] = "/tmp/yabi-test-home.XXXXXX";
+    TEST_CHECK(mkdtemp(tmp_dir) != NULL, true);
+
+    const char *orig_home = getenv("HOME");
+    const char *orig_xdg  = getenv("XDG_CONFIG_HOME");
+    char saved_home[PATH_MAX] = {0};
+    char saved_xdg[PATH_MAX]  = {0};
+    if (orig_home) snprintf(saved_home, sizeof(saved_home), "%s", orig_home);
+    if (orig_xdg)  snprintf(saved_xdg, sizeof(saved_xdg), "%s", orig_xdg);
+
+    setenv("HOME", tmp_dir, 1);
+    unsetenv("XDG_CONFIG_HOME");
+
+    char path[PATH_MAX] = {0};
+    TEST_CHECK(get_config_file("yabirc", path, sizeof(path)), false);
+
+    TEST_CHECK(write_default_config_file(path, sizeof(path)), true);
+    TEST_CHECK(file_exists(path), true);
+    TEST_CHECK(file_can_execute(path), true);
+    TEST_CHECK(get_config_file("yabirc", path, sizeof(path)), true);
+
+    // Must not overwrite an existing config file.
+    TEST_CHECK(write_default_config_file(path, sizeof(path)), false);
+
+    FILE *f = fopen(path, "r");
+    TEST_CHECK(f != NULL, true);
+    if (f) {
+        char buf[2048] = {0};
+        size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+        fclose(f);
+        TEST_CHECK(n, sizeof(DEFAULT_CONFIG_CONTENT) - 1);
+        TEST_CHECK(strcmp(buf, DEFAULT_CONFIG_CONTENT) == 0, true);
+    }
+
+    unlink(path);
+    rmdir(tmp_dir);
+
+    if (orig_home) setenv("HOME", saved_home, 1); else unsetenv("HOME");
+    if (orig_xdg)  setenv("XDG_CONFIG_HOME", saved_xdg, 1); else unsetenv("XDG_CONFIG_HOME");
+});

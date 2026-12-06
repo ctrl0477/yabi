@@ -2203,10 +2203,10 @@ void window_manager_init(struct window_manager *wm)
     wm->system_element = AXUIElementCreateSystemWide();
     AXUIElementSetMessagingTimeout(wm->system_element, 1.0);
 
-    wm->ffm_mode = FFM_DISABLED;
+    wm->ffm_mode = FFM_AUTOFOCUS;
     wm->window_origin_mode = WINDOW_ORIGIN_DEFAULT;
     wm->window_native_tabs = true;
-    wm->enable_mff = false;
+    wm->enable_mff = true;
     wm->menubar_opacity = 1.0f;
 
     table_init(&wm->application, 150, hash_wm, compare_wm);
@@ -2239,6 +2239,12 @@ void window_manager_begin(struct space_manager *sm, struct window_manager *wm)
         }
     })
     [pool drain];
+
+    table_for (struct view *view, sm->view, {
+        if (view->layout != VIEW_FLOAT) {
+            window_manager_validate_and_check_for_windows_on_space(sm, wm, view->sid);
+        }
+    })
 
     struct window *window = window_manager_focused_window(wm);
     if (window) {

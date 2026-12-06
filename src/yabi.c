@@ -303,7 +303,9 @@ int main(int argc, char **argv)
         error("yabi: could not start display manager! abort..\n");
     }
 
-    if (!mouse_handler_begin(&g_mouse_state, MOUSE_EVENT_MASK)) {
+    window_manager_init(&g_window_manager);
+
+    if (!mouse_handler_begin(&g_mouse_state, g_window_manager.ffm_mode == FFM_DISABLED ? MOUSE_EVENT_MASK : MOUSE_EVENT_MASK_FFM)) {
         error("yabi: could not start mouse handler! abort..\n");
     }
 
@@ -316,7 +318,6 @@ int main(int argc, char **argv)
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_ADDED_TO_SPACE, NULL);
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_REMOVED_FROM_SPACE, NULL);
 
-    window_manager_init(&g_window_manager);
     space_manager_begin(&g_space_manager);
     window_manager_begin(&g_space_manager, &g_window_manager);
     update_window_notifications();

@@ -255,10 +255,71 @@ static bool get_config_file(char *restrict filename, char *restrict buffer, int 
     return file_exists(buffer);
 }
 
+static const char DEFAULT_CONFIG_CONTENT[] =
+    "#!/usr/bin/env sh\n"
+    "\n"
+    "# global settings\n"
+    "yabi -m config                                  \\\n"
+    "    window_native_tabs           on             \\\n"
+    "    mouse_follows_focus          on             \\\n"
+    "    focus_follows_mouse          autofocus      \\\n"
+    "    display_arrangement_order    default        \\\n"
+    "    window_origin_display        default        \\\n"
+    "    window_placement             second_child   \\\n"
+    "    window_insertion_point       focused        \\\n"
+    "    split_ratio                  0.50           \\\n"
+    "    top_padding                  0              \\\n"
+    "    bottom_padding               0              \\\n"
+    "    left_padding                 0              \\\n"
+    "    right_padding                0              \\\n"
+    "    window_gap                   0              \\\n"
+    "    layout                       bsp            \\\n"
+    "    mouse_modifier               fn             \\\n"
+    "    mouse_action1                move           \\\n"
+    "    mouse_action2                resize         \\\n"
+    "    mouse_drop_action            swap\n";
+
+static bool write_default_config_file(char *buffer, int buffer_size)
+{
+    char *home = getenv("HOME");
+    if (!home || !*home) return false;
+
+    int written = snprintf(buffer, (size_t)buffer_size, "%s/.yabirc", home);
+    if (written < 0 || written >= buffer_size) return false;
+
+    int fd = open(buffer, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0755);
+    if (fd == -1) return false;
+
+    size_t total = sizeof(DEFAULT_CONFIG_CONTENT) - 1;
+    size_t offset = 0;
+
+    while (offset < total) {
+        ssize_t n = write(fd, DEFAULT_CONFIG_CONTENT + offset, total - offset);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            close(fd);
+            unlink(buffer);
+            return false;
+        }
+        offset += (size_t)n;
+    }
+
+    if (close(fd) == -1) {
+        unlink(buffer);
+        return false;
+    }
+
+    return true;
+}
+
 static void exec_config_file(char *config_file, int config_file_size)
 {
     if (config_file[0] == '\0' && !get_config_file("yabirc", config_file, config_file_size)) {
-        warn("yabi: could not locate config file..\n");
+        if (write_default_config_file(config_file, config_file_size)) {
+            debug("yabi: wrote default configuration file '%s'\n", config_file);
+        } else {
+            warn("yabi: could not locate or create config file..\n");
+        }
         return;
     }
 

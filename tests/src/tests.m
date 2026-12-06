@@ -28,7 +28,8 @@ typedef TEST_SIG(function);
     TEST_ENTRY(fixed1616_conversion)                           \
     TEST_ENTRY(view_node_stack_and_bfs_bounds)                 \
     TEST_ENTRY(view_swap_node_window_cases)                    \
-    TEST_ENTRY(window_tab_member_release)
+    TEST_ENTRY(window_tab_member_release)                      \
+    TEST_ENTRY(default_config_file_creation)
 
 static struct {
     const char *name;
