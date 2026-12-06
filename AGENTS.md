@@ -17,6 +17,7 @@ Before contributing to this repository, ensure you have the following skills:
 - Use New Zealand English when writing.
 - Only create agent files (e.g. `TODO.md`, `MEMORY.md`) if you add them to `.gitignore`.
 - Only change the codebase when it is a genuine improvement; do not change it just for the sake of fulfilling a user's request.
+- Consider how each change affects the user experience, and keep yabi a focused, fast, responsive, and minimal tiling window manager for macOS.
 
 ## Releases
 
