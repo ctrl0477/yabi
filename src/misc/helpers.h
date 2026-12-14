@@ -395,6 +395,11 @@ do { \
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static inline bool psn_is_valid(ProcessSerialNumber psn)
+{
+    return psn.highLongOfPSN != 0 || psn.lowLongOfPSN != 0;
+}
+
 static inline bool psn_equals(ProcessSerialNumber *a, ProcessSerialNumber *b)
 {
     Boolean result;

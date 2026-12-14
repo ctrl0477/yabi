@@ -13,6 +13,59 @@ volatile bool __pending_gesture;
 volatile bool __pending_synthesised_gesture;
 volatile uint64_t __last_gesture_time;
 volatile uint64_t __last_cmd_tab_time;
+volatile uint64_t __last_space_switch_time;
+
+#define SPACE_SWITCH_FOCUS_SUPPRESS_MS 350.0f
+
+static inline bool should_skip_window_focus_animation(
+    bool skip_enabled,
+    bool pending_synthesised_gesture,
+    uint64_t now,
+    uint64_t last_space_switch_time,
+    uint64_t last_cmd_tab_time,
+    bool is_finder,
+    bool active_space_has_windows)
+{
+    if (!skip_enabled) return false;
+    if (pending_synthesised_gesture) return false;
+
+    bool recent_cmd_tab = last_cmd_tab_time > last_space_switch_time &&
+                          elapsed_ms_since(last_cmd_tab_time, now) < 1500.0f;
+
+    if (!recent_cmd_tab) {
+        if (last_space_switch_time &&
+            elapsed_ms_since(last_space_switch_time, now) < SPACE_SWITCH_FOCUS_SUPPRESS_MS) {
+            return false;
+        }
+
+        if (is_finder && !active_space_has_windows) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static bool event_loop_should_skip_window_focus_animation(ProcessSerialNumber *psn, uint64_t *out_now, uint64_t *out_last_cmd_tab_time)
+{
+    if (!g_space_manager.skip_window_focus_animation) return false;
+
+    uint64_t now = read_os_timer();
+    uint64_t last_cmd_tab_time = __atomic_load_n(&__last_cmd_tab_time, __ATOMIC_ACQUIRE);
+    uint64_t last_space_switch_time = __atomic_load_n(&__last_space_switch_time, __ATOMIC_ACQUIRE);
+    bool pending_gesture = __atomic_load_n(&__pending_synthesised_gesture, __ATOMIC_ACQUIRE);
+    bool is_finder = psn_is_valid(g_process_manager.finder_psn) && psn_equals(psn, &g_process_manager.finder_psn);
+
+    int active_window_count = 0;
+    if (is_finder && g_space_manager.current_space_id) {
+        space_window_list(g_space_manager.current_space_id, &active_window_count, false);
+    }
+
+    if (out_now) *out_now = now;
+    if (out_last_cmd_tab_time) *out_last_cmd_tab_time = last_cmd_tab_time;
+
+    return should_skip_window_focus_animation(true, pending_gesture, now, last_space_switch_time, last_cmd_tab_time, is_finder, active_window_count > 0);
+}
 
 static void update_window_notifications(void)
 {
@@ -396,11 +449,12 @@ static EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
         return;
     }
 
-    if (g_space_manager.skip_window_focus_animation) {
+    uint64_t now = 0;
+    uint64_t last_cmd_tab_time = 0;
+    if (event_loop_should_skip_window_focus_animation(&process->psn, &now, &last_cmd_tab_time)) {
         uint64_t psn_sid = process_manager_active_space_for_psn(application->connection);
 
-        uint64_t last_cmd_tab_time = __atomic_load_n(&__last_cmd_tab_time, __ATOMIC_ACQUIRE);
-        float dt = elapsed_ms_since(last_cmd_tab_time, read_os_timer());
+        float dt = elapsed_ms_since(last_cmd_tab_time, now);
         if (dt > 1500.0f) {
             CFTypeRef dummy = NULL;
             AXUIElementCopyAttributeValue(application->ref, CFSTR("__fence"), &dummy);
@@ -919,7 +973,7 @@ static EVENT_HANDLER(WINDOW_FOCUSED)
 
     debug("%s: %s %d\n", __FUNCTION__, window->application->name, window->id);
 
-    if (g_space_manager.skip_window_focus_animation) {
+    if (event_loop_should_skip_window_focus_animation(&window->application->psn, NULL, NULL)) {
         uint64_t sid = window_space(window->id);
         if (sid && !space_is_visible(sid)) {
             SLSSpaceSetFrontPSN(g_connection, sid, window->application->psn);
@@ -1339,9 +1393,11 @@ static EVENT_HANDLER(SPACE_CHANGED)
 {
     g_space_manager.last_space_id = g_space_manager.current_space_id;
     g_space_manager.current_space_id = space_manager_active_space();
+    __atomic_store_n(&__last_space_switch_time, read_os_timer(), __ATOMIC_RELEASE);
     __atomic_store_n(&__pending_synthesised_gesture, false, __ATOMIC_RELEASE);
 
     debug("%s: %lld\n", __FUNCTION__, g_space_manager.current_space_id);
+    space_manager_reset_empty_space_focus(g_space_manager.current_space_id, true);
     handle_active_space_changed(g_space_manager.current_space_id);
 
     event_signal_push(SIGNAL_SPACE_CHANGED, NULL);

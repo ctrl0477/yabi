@@ -228,3 +228,40 @@ TEST_FUNC(default_config_file_creation,
     if (orig_home) setenv("HOME", saved_home, 1); else unsetenv("HOME");
     if (orig_xdg)  setenv("XDG_CONFIG_HOME", saved_xdg, 1); else unsetenv("XDG_CONFIG_HOME");
 });
+
+TEST_FUNC(skip_window_focus_animation_guards,
+{
+    uint64_t t0 = 10000000000ULL;
+    uint64_t ms = 1000000ULL;
+
+    ProcessSerialNumber zero_psn = { 0, 0 };
+    ProcessSerialNumber valid_psn = { 0, 42 };
+    TEST_CHECK(psn_is_valid(zero_psn), false);
+    TEST_CHECK(psn_is_valid(valid_psn), true);
+
+    // Disabled config never redirects.
+    TEST_CHECK(should_skip_window_focus_animation(false, false, t0, 0, 0, false, true), false);
+
+    // In-flight synthesised gesture suppresses redirects.
+    TEST_CHECK(should_skip_window_focus_animation(true, true, t0, 0, 0, false, true), false);
+
+    // Side-effect focus right after a space switch is suppressed.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, false, false), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 349 * ms, t0, 0, false, true), false);
+
+    // Once the suppression window elapses, normal non-Finder app switches redirect as expected.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 400 * ms, t0, 0, false, false), true);
+
+    // Finder activating on an empty desktop does not jump to a Finder window on another space.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, t0, 0, true, false), false);
+
+    // Finder activating while the active space has windows still redirects.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, t0, 0, true, true), true);
+
+    // Explicit Cmd+Tab after a space switch overrides both the post-switch window and empty-space Finder guard.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, t0 + 50 * ms, false, false), true);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, t0 + 50 * ms, true, false), true);
+
+    // A stale Cmd+Tab from before the space switch does not bypass suppression.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, t0 - 50 * ms, false, false), false);
+});

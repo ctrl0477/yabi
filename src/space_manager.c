@@ -765,6 +765,26 @@ enum space_op_error space_manager_swap_space_with_space(uint64_t acting_sid, uin
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+void space_manager_reset_empty_space_focus(uint64_t sid, bool focus_finder)
+{
+    if (!sid || !space_is_user(sid)) return;
+    if (!psn_is_valid(g_process_manager.finder_psn)) return;
+
+    int window_count = 0;
+    space_window_list(sid, &window_count, false);
+    if (window_count > 0) return;
+
+    SLSSpaceSetFrontPSN(g_connection, sid, g_process_manager.finder_psn);
+
+    if (focus_finder) {
+        ProcessSerialNumber front_psn = {0};
+        _SLPSGetFrontProcess(&front_psn);
+        if (!psn_equals(&front_psn, &g_process_manager.finder_psn)) {
+            _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
+        }
+    }
+}
+
 bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
 {
     int cur_index = space_manager_mission_control_index(display_space_id(new_did));
@@ -779,6 +799,9 @@ bool space_manager_focus_space_using_gesture(uint32_t new_did, uint64_t new_sid)
     if (!__sync_bool_compare_and_swap(&__pending_synthesised_gesture, false, true)) {
         return false;
     }
+
+    __atomic_store_n(&__last_space_switch_time, read_os_timer(), __ATOMIC_RELEASE);
+    space_manager_reset_empty_space_focus(new_sid, false);
 
     CGPoint point = display_centre(new_did);
     uint32_t cur_did = display_manager_cursor_display_id();

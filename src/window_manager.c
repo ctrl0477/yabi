@@ -1618,13 +1618,18 @@ enum window_op_error window_manager_warp_window(struct space_manager *sm, struct
 
             window_manager_animate_window_list(window_list, ts_buf_len(window_list));
         } else {
+            struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, a_view->sid, 1, a->id);
             if (wm->focused_window_id == a->id) {
-                struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, a_view->sid, 1, a->id);
                 if (next) {
                     window_manager_focus_window_with_raise(&next->application->psn, next->id, next->ref);
                 } else {
                     _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
                 }
+            }
+            if (next) {
+                SLSSpaceSetFrontPSN(g_connection, a_view->sid, next->application->psn);
+            } else if (psn_is_valid(g_process_manager.finder_psn)) {
+                SLSSpaceSetFrontPSN(g_connection, a_view->sid, g_process_manager.finder_psn);
             }
 
             //
@@ -1799,13 +1804,18 @@ void window_manager_send_window_to_space(struct space_manager *sm, struct window
     uint64_t src_sid = window_space(window->id);
     if (src_sid == dst_sid) return;
 
+    struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, src_sid, 1, window->id);
     if ((space_is_visible(src_sid) && (moved_by_rule || wm->focused_window_id == window->id))) {
-        struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, src_sid, 1, window->id);
         if (next) {
             window_manager_focus_window_with_raise(&next->application->psn, next->id, next->ref);
         } else {
             _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
         }
+    }
+    if (next) {
+        SLSSpaceSetFrontPSN(g_connection, src_sid, next->application->psn);
+    } else if (psn_is_valid(g_process_manager.finder_psn)) {
+        SLSSpaceSetFrontPSN(g_connection, src_sid, g_process_manager.finder_psn);
     }
 
     struct view *view = window_manager_find_managed_window(wm, window);
