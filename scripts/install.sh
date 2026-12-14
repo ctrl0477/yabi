@@ -47,8 +47,8 @@ validate_dir "Man-page" "$MAN_DIR"
 
 AUTHOR="ctrl0477"
 NAME="yabi"
-VERSION="10.2.2"
-EXPECTED_HASH="36b527bb51bffd16af82761985fc0bcba181ea974a5ae32b7f7874367e572ee0"
+VERSION="10.2.3"
+EXPECTED_HASH="3b6ec9292746b2c0b42989e4a5aab95e5238007804950aa6b083a8b589b6f78d"
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/${AUTHOR}-${NAME}-v${VERSION}-installer.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM

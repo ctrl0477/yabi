@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.2.3] - 2026-12-14
+### Fixed
+- Prevented switching to an empty space from snapping to a window on another space by resetting the empty space's `FrontPSN` to Finder (both on space switch and when the last window leaves a space) and suppressing `skip_window_focus_animation` redirects caused by post-space-switch focus fallbacks.
+
 ## [10.2.2] - 2026-12-06
 ### Fixed
 - Replaced the 250 ms `focus_follows_mouse` pause during native tab switches with exact `WINDOW_TAB_MEMBER` state checks, preventing premature promotion of multi-tab windows and avoiding cursor warps on mid-switch tabs with zero FFM delay.
