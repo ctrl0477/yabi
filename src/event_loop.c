@@ -14,27 +14,43 @@ volatile bool __pending_synthesised_gesture;
 volatile uint64_t __last_gesture_time;
 volatile uint64_t __last_cmd_tab_time;
 volatile uint64_t __last_space_switch_time;
+volatile uint64_t __last_window_destroy_time;
 
-#define SPACE_SWITCH_FOCUS_SUPPRESS_MS 350.0f
+#define SPACE_SWITCH_FOCUS_SUPPRESS_MS   350.0f
+#define WINDOW_DESTROY_FOCUS_SUPPRESS_MS 350.0f
 
 static inline bool should_skip_window_focus_animation(
     bool skip_enabled,
     bool pending_synthesised_gesture,
     uint64_t now,
     uint64_t last_space_switch_time,
+    uint64_t last_window_destroy_time,
     uint64_t last_cmd_tab_time,
     bool is_finder,
-    bool active_space_has_windows)
+    bool active_space_has_windows,
+    bool focused_window_gone)
 {
     if (!skip_enabled) return false;
     if (pending_synthesised_gesture) return false;
 
-    bool recent_cmd_tab = last_cmd_tab_time > last_space_switch_time &&
+    uint64_t last_suppress_event = last_space_switch_time > last_window_destroy_time
+                                       ? last_space_switch_time
+                                       : last_window_destroy_time;
+    bool recent_cmd_tab = last_cmd_tab_time > last_suppress_event &&
                           elapsed_ms_since(last_cmd_tab_time, now) < 1500.0f;
 
     if (!recent_cmd_tab) {
         if (last_space_switch_time &&
             elapsed_ms_since(last_space_switch_time, now) < SPACE_SWITCH_FOCUS_SUPPRESS_MS) {
+            return false;
+        }
+
+        if (last_window_destroy_time &&
+            elapsed_ms_since(last_window_destroy_time, now) < WINDOW_DESTROY_FOCUS_SUPPRESS_MS) {
+            return false;
+        }
+
+        if (focused_window_gone) {
             return false;
         }
 
@@ -53,6 +69,7 @@ static bool event_loop_should_skip_window_focus_animation(ProcessSerialNumber *p
     uint64_t now = read_os_timer();
     uint64_t last_cmd_tab_time = __atomic_load_n(&__last_cmd_tab_time, __ATOMIC_ACQUIRE);
     uint64_t last_space_switch_time = __atomic_load_n(&__last_space_switch_time, __ATOMIC_ACQUIRE);
+    uint64_t last_window_destroy_time = __atomic_load_n(&__last_window_destroy_time, __ATOMIC_ACQUIRE);
     bool pending_gesture = __atomic_load_n(&__pending_synthesised_gesture, __ATOMIC_ACQUIRE);
     bool is_finder = psn_is_valid(g_process_manager.finder_psn) && psn_equals(psn, &g_process_manager.finder_psn);
 
@@ -61,10 +78,27 @@ static bool event_loop_should_skip_window_focus_animation(ProcessSerialNumber *p
         space_window_list(g_space_manager.current_space_id, &active_window_count, false);
     }
 
+    bool focused_window_gone = false;
+    if (g_window_manager.focused_window_id) {
+        struct window *focused = window_manager_find_window(&g_window_manager, g_window_manager.focused_window_id);
+        if (!focused || !window_is_valid(focused)) {
+            focused_window_gone = true;
+        } else {
+            uint64_t focused_sid = window_space(focused->id);
+            if (!focused_sid || focused_sid == g_space_manager.current_space_id) {
+                uint8_t ordered_in = 1;
+                SLSWindowIsOrderedIn(g_connection, focused->id, &ordered_in);
+                if (!ordered_in) {
+                    focused_window_gone = true;
+                }
+            }
+        }
+    }
+
     if (out_now) *out_now = now;
     if (out_last_cmd_tab_time) *out_last_cmd_tab_time = last_cmd_tab_time;
 
-    return should_skip_window_focus_animation(true, pending_gesture, now, last_space_switch_time, last_cmd_tab_time, is_finder, active_window_count > 0);
+    return should_skip_window_focus_animation(true, pending_gesture, now, last_space_switch_time, last_window_destroy_time, last_cmd_tab_time, is_finder, active_window_count > 0, focused_window_gone);
 }
 
 static void update_window_notifications(void)
@@ -367,6 +401,14 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
     int window_count;
     struct window **window_list = window_manager_find_application_windows(&g_window_manager, application, &window_count);
 
+    uint64_t active_sid = g_space_manager.current_space_id;
+    bool was_front_app = application->pid == g_process_manager.front_pid;
+    bool lost_focused_window = false;
+    bool displaced_off_space = false;
+
+    int affected_space_count = 0;
+    uint64_t *affected_spaces = ts_alloc_list(uint64_t, window_count);
+
     int view_count = 0;
     struct view **view_list = ts_alloc_list(struct view *, window_count);
 
@@ -379,6 +421,31 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
         }
 
         struct view *view = window_manager_find_managed_window(&g_window_manager, window);
+        uint64_t sid = view ? view->sid : window_space(window->id);
+        if (!sid && g_window_manager.focused_window_id == window->id) {
+            sid = active_sid;
+        }
+
+        if (g_window_manager.focused_window_id == window->id) {
+            lost_focused_window = true;
+        } else if (g_window_manager.last_window_id == window->id && sid && sid == active_sid) {
+            struct window *focused = window_manager_find_window(&g_window_manager, g_window_manager.focused_window_id);
+            if (!focused || window_space(focused->id) != sid) {
+                displaced_off_space = true;
+            }
+        }
+
+        if (sid) {
+            bool seen = false;
+            for (int j = 0; j < affected_space_count; ++j) {
+                if (affected_spaces[j] == sid) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) affected_spaces[affected_space_count++] = sid;
+        }
+
         if (view) {
 
             //
@@ -429,6 +496,21 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
 
         window_node_flush(view->root);
         view_clear_flag(view, VIEW_IS_DIRTY);
+    }
+
+    if (window_count > 0) {
+        __atomic_store_n(&__last_window_destroy_time, read_os_timer(), __ATOMIC_RELEASE);
+    }
+
+    if (lost_focused_window) {
+        g_window_manager.focused_window_id = 0;
+    }
+
+    for (int i = 0; i < affected_space_count; ++i) {
+        uint64_t sid = affected_spaces[i];
+        bool should_focus = space_is_visible(sid) && sid == active_sid &&
+                            (lost_focused_window || displaced_off_space || was_front_app);
+        window_manager_hand_off_space_focus(&g_window_manager, sid, 0, should_focus);
     }
 
     update_window_notifications();
@@ -797,11 +879,15 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
 
     debug("%s: %s %d\n", __FUNCTION__, window->application ? window->application->name : "<unknown>", window->id);
 
+    __atomic_store_n(&__last_window_destroy_time, read_os_timer(), __ATOMIC_RELEASE);
+
+    uint32_t wid = window->id;
     struct view *view = window_manager_find_managed_window(&g_window_manager, window);
+    uint64_t sid = view ? view->sid : window_space(wid);
 
     // NOTE: the 1325/1326 pair normally hands the node to the successor tab before this event, but the
     // pair and the destroy come from different sources -- keep the handover for when the destroy wins.
-    if (view && view->layout != VIEW_FLOAT && g_tab_promoted.wid && g_tab_promoted.wid != window->id) {
+    if (view && view->layout != VIEW_FLOAT && g_tab_promoted.wid && g_tab_promoted.wid != wid) {
         float dt = elapsed_ms_since(g_tab_promoted.time, read_os_timer());
         struct window *heir = dt < TAB_PROMOTE_MS ? window_manager_find_window(&g_window_manager, g_tab_promoted.wid) : NULL;
 
@@ -811,24 +897,44 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
         }
     }
 
+    if (!sid && g_window_manager.focused_window_id == wid) {
+        sid = g_space_manager.current_space_id;
+    }
+
+    bool was_focused = g_window_manager.focused_window_id == wid;
+    bool displaced_off_space = false;
+    if (!was_focused && g_window_manager.last_window_id == wid && sid) {
+        struct window *focused = window_manager_find_window(&g_window_manager, g_window_manager.focused_window_id);
+        displaced_off_space = !focused || window_space(focused->id) != sid;
+    }
+
     if (view) {
         space_manager_untile_window(view, window);
-        window_manager_remove_managed_window(&g_window_manager, window->id);
+        window_manager_remove_managed_window(&g_window_manager, wid);
     } else if (g_window_manager.window_native_tabs && window->application && window_check_flag(window, WINDOW_FLOAT)) {
         g_tab_closed_float.pid = window->application->pid;
         g_tab_closed_float.time = read_os_timer();
     }
 
     if (g_mouse_state.window == window) g_mouse_state.window = NULL;
-    if (g_mouse_state.ffm_window_id == window->id) g_mouse_state.ffm_window_id = 0;
+    if (g_mouse_state.ffm_window_id == wid) g_mouse_state.ffm_window_id = 0;
 
     if (window->is_eligible) {
         event_signal_push(SIGNAL_WINDOW_DESTROYED, window);
     }
 
-    window_manager_remove_window(&g_window_manager, window->id);
+    window_manager_remove_window(&g_window_manager, wid);
     window_unobserve(window);
     window_destroy(window);
+
+    if (was_focused) {
+        g_window_manager.focused_window_id = 0;
+    }
+
+    if (sid) {
+        bool should_focus = space_is_visible(sid) && (was_focused || displaced_off_space);
+        window_manager_hand_off_space_focus(&g_window_manager, sid, wid, should_focus);
+    }
 
     update_window_notifications();
 }

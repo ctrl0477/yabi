@@ -2,6 +2,7 @@ extern struct event_loop g_event_loop;
 extern struct window_manager g_window_manager;
 extern enum mission_control_mode g_mission_control_mode;
 extern volatile uint64_t __last_cmd_tab_time;
+extern volatile uint64_t __last_window_destroy_time;
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -15,6 +16,7 @@ static CONNECTION_CALLBACK(connection_handler)
         event_loop_post(&g_event_loop, SLS_SPACE_DESTROYED, (void *) (intptr_t) sid, 0);
     } else if (type == SLS_EVENT_WINDOW_DESTROYED) {
         uint32_t wid; memcpy(&wid, data, sizeof(uint32_t));
+        __atomic_store_n(&__last_window_destroy_time, read_os_timer(), __ATOMIC_RELEASE);
         event_loop_post(&g_event_loop, SLS_WINDOW_DESTROYED, (void *) (intptr_t) wid, 0);
     } else if (type == SLS_EVENT_WINDOW_VISIBLE) {
         uint32_t wid = 0;

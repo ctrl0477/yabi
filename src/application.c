@@ -1,5 +1,6 @@
 extern struct event_loop g_event_loop;
 extern volatile bool __pending_window_focus;
+extern volatile uint64_t __last_window_destroy_time;
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"
@@ -37,6 +38,7 @@ static OBSERVER_CALLBACK(application_notification_handler)
 
         if (!window_invalidate(window)) return;
 
+        __atomic_store_n(&__last_window_destroy_time, read_os_timer(), __ATOMIC_RELEASE);
         event_loop_post(&g_event_loop, WINDOW_DESTROYED, window, 0);
     }
 }

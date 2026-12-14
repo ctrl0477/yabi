@@ -116,6 +116,7 @@ struct window *window_manager_find_first_cousin_for_managed_window(struct window
 struct window *window_manager_find_second_cousin_for_managed_window(struct window_manager *wm, struct window *window);
 void window_manager_focus_window_without_raise(ProcessSerialNumber *window_psn, uint32_t window_id);
 void window_manager_focus_window_with_raise(ProcessSerialNumber *window_psn, uint32_t window_id, AXUIElementRef window_ref);
+void window_manager_hand_off_space_focus(struct window_manager *wm, uint64_t sid, uint32_t filter_wid, bool focus);
 struct window *window_manager_focused_window(struct window_manager *wm);
 struct application *window_manager_focused_application(struct window_manager *wm);
 struct view *window_manager_find_managed_window(struct window_manager *wm, struct window *window);

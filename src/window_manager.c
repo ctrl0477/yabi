@@ -875,6 +875,28 @@ void window_manager_focus_window_with_raise(ProcessSerialNumber *window_psn, uin
     AXUIElementPerformAction(window_ref, kAXRaiseAction);
 }
 
+void window_manager_hand_off_space_focus(struct window_manager *wm, uint64_t sid, uint32_t filter_wid, bool focus)
+{
+    if (!sid || !space_is_user(sid)) return;
+
+    struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, sid, 1, filter_wid);
+    if (focus) {
+        if (next) {
+            window_manager_focus_window_with_raise(&next->application->psn, next->id, next->ref);
+        } else if (psn_is_valid(g_process_manager.finder_psn)) {
+            _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
+        }
+    }
+
+    if (next) {
+        if (focus || !space_is_visible(sid)) {
+            SLSSpaceSetFrontPSN(g_connection, sid, next->application->psn);
+        }
+    } else if (psn_is_valid(g_process_manager.finder_psn)) {
+        SLSSpaceSetFrontPSN(g_connection, sid, g_process_manager.finder_psn);
+    }
+}
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 struct application *window_manager_focused_application(struct window_manager *wm)
@@ -1618,19 +1640,7 @@ enum window_op_error window_manager_warp_window(struct space_manager *sm, struct
 
             window_manager_animate_window_list(window_list, ts_buf_len(window_list));
         } else {
-            struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, a_view->sid, 1, a->id);
-            if (wm->focused_window_id == a->id) {
-                if (next) {
-                    window_manager_focus_window_with_raise(&next->application->psn, next->id, next->ref);
-                } else {
-                    _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
-                }
-            }
-            if (next) {
-                SLSSpaceSetFrontPSN(g_connection, a_view->sid, next->application->psn);
-            } else if (psn_is_valid(g_process_manager.finder_psn)) {
-                SLSSpaceSetFrontPSN(g_connection, a_view->sid, g_process_manager.finder_psn);
-            }
+            window_manager_hand_off_space_focus(wm, a_view->sid, a->id, wm->focused_window_id == a->id);
 
             //
             // :NaturalWarp
@@ -1804,19 +1814,8 @@ void window_manager_send_window_to_space(struct space_manager *sm, struct window
     uint64_t src_sid = window_space(window->id);
     if (src_sid == dst_sid) return;
 
-    struct window *next = window_manager_find_window_on_space_by_rank_filtering_window(wm, src_sid, 1, window->id);
-    if ((space_is_visible(src_sid) && (moved_by_rule || wm->focused_window_id == window->id))) {
-        if (next) {
-            window_manager_focus_window_with_raise(&next->application->psn, next->id, next->ref);
-        } else {
-            _SLPSSetFrontProcessWithOptions(&g_process_manager.finder_psn, 0, kCPSNoWindows);
-        }
-    }
-    if (next) {
-        SLSSpaceSetFrontPSN(g_connection, src_sid, next->application->psn);
-    } else if (psn_is_valid(g_process_manager.finder_psn)) {
-        SLSSpaceSetFrontPSN(g_connection, src_sid, g_process_manager.finder_psn);
-    }
+    bool should_focus = space_is_visible(src_sid) && (moved_by_rule || wm->focused_window_id == window->id);
+    window_manager_hand_off_space_focus(wm, src_sid, window->id, should_focus);
 
     struct view *view = window_manager_find_managed_window(wm, window);
     if (view) {

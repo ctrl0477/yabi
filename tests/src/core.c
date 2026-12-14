@@ -240,28 +240,38 @@ TEST_FUNC(skip_window_focus_animation_guards,
     TEST_CHECK(psn_is_valid(valid_psn), true);
 
     // Disabled config never redirects.
-    TEST_CHECK(should_skip_window_focus_animation(false, false, t0, 0, 0, false, true), false);
+    TEST_CHECK(should_skip_window_focus_animation(false, false, t0, 0, 0, 0, false, true, false), false);
 
     // In-flight synthesised gesture suppresses redirects.
-    TEST_CHECK(should_skip_window_focus_animation(true, true, t0, 0, 0, false, true), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, true, t0, 0, 0, 0, false, true, false), false);
 
     // Side-effect focus right after a space switch is suppressed.
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, false, false), false);
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 349 * ms, t0, 0, false, true), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, 0, false, false, false), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 349 * ms, t0, 0, 0, false, true, false), false);
 
-    // Once the suppression window elapses, normal non-Finder app switches redirect as expected.
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 400 * ms, t0, 0, false, false), true);
+    // Side-effect focus right after a window is closed/destroyed is suppressed.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, 0, t0, 0, false, false, false), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 349 * ms, 0, t0, 0, false, true, false), false);
+
+    // Focus fallback while the previously focused window is already gone/ordered out is suppressed.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, 0, 0, 0, false, true, true), false);
+
+    // Once suppression windows elapse, normal non-Finder app switches redirect as expected.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 400 * ms, t0, 0, 0, false, false, false), true);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 400 * ms, 0, t0, 0, false, false, false), true);
 
     // Finder activating on an empty desktop does not jump to a Finder window on another space.
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, t0, 0, true, false), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, t0, 0, 0, true, false, false), false);
 
     // Finder activating while the active space has windows still redirects.
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, t0, 0, true, true), true);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 5000 * ms, t0, 0, 0, true, true, false), true);
 
-    // Explicit Cmd+Tab after a space switch overrides both the post-switch window and empty-space Finder guard.
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, t0 + 50 * ms, false, false), true);
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, t0 + 50 * ms, true, false), true);
+    // Explicit Cmd+Tab after a space switch or window destroy overrides suppression.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, t0 + 50 * ms, false, false, false), true);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, t0 + 50 * ms, true, false, false), true);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, 0, t0, t0 + 50 * ms, false, false, true), true);
 
-    // A stale Cmd+Tab from before the space switch does not bypass suppression.
-    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, t0 - 50 * ms, false, false), false);
+    // A stale Cmd+Tab from before the space switch or window destroy does not bypass suppression.
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, t0 - 50 * ms, false, false, false), false);
+    TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, 0, t0, t0 - 50 * ms, false, false, false), false);
 });
