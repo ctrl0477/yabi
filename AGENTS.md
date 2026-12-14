@@ -1,13 +1,5 @@
 # AGENTS.md - yabi
 
-## Prerequisites
-
-Before contributing to this repository, ensure you have the following skills:
-
-- [deslop](https://www.skills.sh/cursor/plugins/deslop)
-- [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture)
-- [grill-me](https://www.skills.sh/mattpocock/skills/grill-me)
-
 ## Behaviour
 
 - Always commit your changes to track your work.
