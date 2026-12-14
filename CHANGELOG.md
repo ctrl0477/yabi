@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.2.4] - 2026-12-14
+### Fixed
+- Prevented closing a window or quitting an application from jumping to the space containing the previously selected window by handing off focus to the next remaining window on the current space (or Finder with `kCPSNoWindows` if empty) and suppressing `skip_window_focus_animation` redirects caused by window-close focus fallbacks.
+
 ## [10.2.3] - 2026-12-14
 ### Fixed
 - Prevented switching to an empty space from snapping to a window on another space by resetting the empty space's `FrontPSN` to Finder (both on space switch and when the last window leaves a space) and suppressing `skip_window_focus_animation` redirects caused by post-space-switch focus fallbacks.

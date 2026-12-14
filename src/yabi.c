@@ -19,7 +19,7 @@
 
 #define MAJOR  10
 #define MINOR  2
-#define PATCH  3
+#define PATCH  4
 
 struct signal *g_signal_event[SIGNAL_TYPE_COUNT];
 struct process_manager g_process_manager;
