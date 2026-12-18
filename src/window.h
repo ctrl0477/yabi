@@ -33,6 +33,7 @@ static CFStringRef ax_window_notification[] =
     WINDOW_PROPERTY_ENTRY("pid",                  WINDOW_PROPERTY_PID,                 0x000000002) \
     WINDOW_PROPERTY_ENTRY("app",                  WINDOW_PROPERTY_APP,                 0x000000004) \
     WINDOW_PROPERTY_ENTRY("title",                WINDOW_PROPERTY_TITLE,               0x000000008) \
+    WINDOW_PROPERTY_ENTRY("scratchpad",           WINDOW_PROPERTY_SCRATCHPAD,          0x000000010) \
     WINDOW_PROPERTY_ENTRY("frame",                WINDOW_PROPERTY_FRAME,               0x000000020) \
     WINDOW_PROPERTY_ENTRY("role",                 WINDOW_PROPERTY_ROLE,                0x000000040) \
     WINDOW_PROPERTY_ENTRY("subrole",              WINDOW_PROPERTY_SUBROLE,             0x000000080) \
@@ -90,6 +91,8 @@ struct window
     CFStringRef role;
     CFStringRef subrole;
     CFStringRef title;
+    char *scratchpad;
+    unsigned scratchpad_grid[6];
     CGRect frame;
     CGRect windowed_frame;
     bool is_root;
@@ -115,7 +118,8 @@ enum window_rule_flag
     WINDOW_RULE_MANAGED    = 0x01,
     WINDOW_RULE_FULLSCREEN = 0x02,
     WINDOW_RULE_MFF        = 0x04,
-    WINDOW_RULE_MFF_VALUE  = 0x08
+    WINDOW_RULE_MFF_VALUE  = 0x08,
+    WINDOW_RULE_AUTO_HIDE  = 0x10
 };
 
 static inline bool window_check_flag(struct window *w, enum window_flag x) { return w->flags & x; }

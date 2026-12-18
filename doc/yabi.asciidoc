@@ -336,8 +336,10 @@ COMMAND
     If type is 'rel' the split ratio of the selected window is changed by 'dr', otherwise 'dr' will become the new split ratio. +
     A positive/negative delta will increase/decrease the size of the left-child.
 
-*--toggle* 'float|split|zoom-parent|zoom-fullscreen|windowed-fullscreen|native-fullscreen'::
-    Toggle the given property of the selected window.
+*--toggle* 'float|split|zoom-parent|zoom-fullscreen|windowed-fullscreen|native-fullscreen|<STRING>'::
+    Toggle the given property of the selected window, or toggle a named scratchpad window. +
+    When toggling a scratchpad, the matching window is hidden via its application process if it is focused on the active space; otherwise it is moved to the active space, unhidden, re-applied to its rule grid on the active display, and focused. +
+    Returns a non-zero exit code if no matching scratchpad window is currently running.
 
 Query
 ~~~~~~
@@ -426,6 +428,7 @@ WINDOW
     "pid": number,
     "app": string,
     "title": string,
+    "scratchpad": string,
     "frame": object {
         "x": number,
         "y": number,
@@ -549,6 +552,14 @@ ARGUMENT
 *grid='<rows>:<cols>:<start-x>:<start-y>:<width>:<height>'*::
     Set window frame based on a self-defined grid.
 
+*scratchpad='<LABEL>'*::
+    Assign matching window to a named scratchpad toggled with `yabi -m window --toggle <LABEL>`. +
+    Scratchpad windows float automatically unless `manage=on` is explicitly specified. +
+    Hiding operates on the owning application process (SIP-compliant); for multi-window apps such as terminals, launch the scratchpad as its own instance (e.g. `open -n -a Alacritty --args ...`).
+
+*auto_hide='<BOOL_SEL>'*::
+    Automatically hide a scratchpad window when focus moves to another application, space, or display.
+
 DATAFORMAT
 ^^^^^^^^^^
 
@@ -564,6 +575,8 @@ DATAFORMAT
     "display": number,
     "space": number,
     "follow_space": bool,
+    "scratchpad": string,
+    "auto_hide": bool (optional),
     "manage": bool (optional),
     "mouse_follows_focus": bool (optional),
     "native-fullscreen": bool (optional),

@@ -64,6 +64,8 @@ struct window_manager
     uint32_t focused_window_id;
     ProcessSerialNumber focused_window_psn;
     uint32_t last_window_id;
+    uint32_t scratchpad_showing_wid;
+    uint64_t scratchpad_show_time;
     bool enable_mff;
     enum ffm_mode ffm_mode;
     enum window_origin_mode window_origin_mode;
@@ -155,6 +157,8 @@ void window_manager_add_existing_tabs(struct space_manager *sm, struct window_ma
 void window_manager_release_tab_members(struct window_manager *wm);
 bool window_manager_add_existing_application_windows(struct space_manager *sm, struct window_manager *wm, struct application *application, int refresh_index);
 enum window_op_error window_manager_apply_grid(struct space_manager *sm, struct window_manager *wm, struct window *window, unsigned r, unsigned c, unsigned x, unsigned y, unsigned w, unsigned h);
+bool window_manager_toggle_window_scratchpad(struct space_manager *sm, struct window_manager *wm, const char *name);
+void window_manager_auto_hide_scratchpads(struct window_manager *wm, pid_t active_pid, uint64_t active_sid, bool check_space);
 void window_manager_make_window_floating(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_float, bool force);
 void window_manager_toggle_window_zoom_parent(struct window_manager *wm, struct window *window);
 void window_manager_toggle_window_zoom_fullscreen(struct window_manager *wm, struct window *window);

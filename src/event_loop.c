@@ -467,6 +467,7 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
 
         if (g_mouse_state.window == window) g_mouse_state.window = NULL;
         if (g_mouse_state.ffm_window_id == window->id) g_mouse_state.ffm_window_id = 0;
+        if (g_window_manager.scratchpad_showing_wid == window->id) g_window_manager.scratchpad_showing_wid = 0;
 
         if (window->is_eligible) {
             event_signal_push(SIGNAL_WINDOW_DESTROYED, window);
@@ -524,6 +525,14 @@ out:
 static EVENT_HANDLER(APPLICATION_FRONT_SWITCHED)
 {
     struct process *process = context;
+    if (g_window_manager.scratchpad_showing_wid) {
+        struct window *showing = window_manager_find_window(&g_window_manager, g_window_manager.scratchpad_showing_wid);
+        if (!showing || showing->application->pid == process->pid) {
+            g_window_manager.scratchpad_showing_wid = 0;
+        }
+    }
+    window_manager_auto_hide_scratchpads(&g_window_manager, process->pid, 0, false);
+
     struct application *application = window_manager_find_application(&g_window_manager, process->pid);
 
     if (!application) {
@@ -918,6 +927,7 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
 
     if (g_mouse_state.window == window) g_mouse_state.window = NULL;
     if (g_mouse_state.ffm_window_id == wid) g_mouse_state.ffm_window_id = 0;
+    if (g_window_manager.scratchpad_showing_wid == wid) g_window_manager.scratchpad_showing_wid = 0;
 
     if (window->is_eligible) {
         event_signal_push(SIGNAL_WINDOW_DESTROYED, window);
@@ -1503,6 +1513,7 @@ static EVENT_HANDLER(SPACE_CHANGED)
     __atomic_store_n(&__pending_synthesised_gesture, false, __ATOMIC_RELEASE);
 
     debug("%s: %lld\n", __FUNCTION__, g_space_manager.current_space_id);
+    window_manager_auto_hide_scratchpads(&g_window_manager, 0, g_space_manager.current_space_id, true);
     space_manager_reset_empty_space_focus(g_space_manager.current_space_id, true);
     handle_active_space_changed(g_space_manager.current_space_id);
 
@@ -1530,6 +1541,7 @@ static EVENT_HANDLER(DISPLAY_CHANGED)
     }
 
     debug("%s: %d %lld\n", __FUNCTION__, g_display_manager.current_display_id, g_space_manager.current_space_id);
+    window_manager_auto_hide_scratchpads(&g_window_manager, 0, g_space_manager.current_space_id, true);
     handle_active_space_changed(g_space_manager.current_space_id);
 
     event_signal_push(SIGNAL_DISPLAY_CHANGED, NULL);

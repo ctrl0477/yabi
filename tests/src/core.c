@@ -275,3 +275,49 @@ TEST_FUNC(skip_window_focus_animation_guards,
     TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, t0, 0, t0 - 50 * ms, false, false, false), false);
     TEST_CHECK(should_skip_window_focus_animation(true, false, t0 + 100 * ms, 0, t0, t0 - 50 * ms, false, false, false), false);
 });
+
+TEST_FUNC(scratchpad_auto_hide_and_rule_effects,
+{
+    uint64_t t0 = 10000000000ULL;
+    uint64_t ms = 1000000ULL;
+
+    struct application app = { .pid = 4242, .is_hidden = false };
+    struct window w = {
+        .id = 101,
+        .application = &app,
+        .scratchpad = "quake",
+        .rule_flags = WINDOW_RULE_AUTO_HIDE,
+    };
+
+    // Hides when another application becomes active.
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 0, 0, t0, 9999, 0, 0, false), true);
+
+    // Does not hide when the scratchpad's own application becomes active.
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 0, 0, t0, 4242, 0, 0, false), false);
+
+    // Suppresses auto-hide during the short show grace window, then resumes after it elapses.
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 101, t0, t0 + 100 * ms, 9999, 0, 0, false), false);
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 101, t0, t0 + 300 * ms, 9999, 0, 0, false), true);
+
+    // Space checks hide only when the active space differs from the scratchpad's space.
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 0, 0, t0, 0, 2, 1, true), true);
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 0, 0, t0, 0, 1, 1, true), false);
+
+    // Already hidden or non-auto-hide windows never trigger auto-hide.
+    app.is_hidden = true;
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 0, 0, t0, 9999, 0, 0, false), false);
+    app.is_hidden = false;
+    w.rule_flags = 0;
+    TEST_CHECK(should_auto_hide_scratchpad(&w, 0, 0, t0, 9999, 0, 0, false), false);
+
+    // Rule effect merging preserves scratchpad and auto_hide overrides.
+    struct rule_effects a = { .scratchpad = "quake", .auto_hide = RULE_PROP_ON };
+    struct rule_effects b = { .auto_hide = RULE_PROP_OFF };
+    struct rule_effects combined = {0};
+    rule_combine_effects(&a, &combined);
+    TEST_CHECK(string_equals(combined.scratchpad, "quake"), true);
+    TEST_CHECK(combined.auto_hide, RULE_PROP_ON);
+    rule_combine_effects(&b, &combined);
+    TEST_CHECK(string_equals(combined.scratchpad, "quake"), true);
+    TEST_CHECK(combined.auto_hide, RULE_PROP_OFF);
+});

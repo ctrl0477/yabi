@@ -189,6 +189,13 @@ void window_nonax_serialise(FILE *rsp, uint32_t wid, uint64_t flags)
         did_output = true;
     }
 
+    if (flags & WINDOW_PROPERTY_SCRATCHPAD) {
+        if (did_output) fprintf(rsp, ",\n");
+
+        fprintf(rsp, "\t\"scratchpad\":\"\"");
+        did_output = true;
+    }
+
     if (flags & WINDOW_PROPERTY_FRAME) {
         if (did_output) fprintf(rsp, ",\n");
 
@@ -464,6 +471,14 @@ void window_serialise(FILE *rsp, struct window *window, uint64_t flags)
         char *escaped_title = ts_string_escape(title);
 
         fprintf(rsp, "\t\"title\":\"%s\"", escaped_title ? escaped_title : title);
+        did_output = true;
+    }
+
+    if (flags & WINDOW_PROPERTY_SCRATCHPAD) {
+        if (did_output) fprintf(rsp, ",\n");
+
+        char *escaped_scratchpad = window->scratchpad ? ts_string_escape(window->scratchpad) : NULL;
+        fprintf(rsp, "\t\"scratchpad\":\"%s\"", escaped_scratchpad ? escaped_scratchpad : window->scratchpad ? window->scratchpad : "");
         did_output = true;
     }
 
@@ -1077,6 +1092,7 @@ struct window *window_create(struct application *application, AXUIElementRef win
 void window_destroy(struct window *window)
 {
     window->id = 0;
+    if (window->scratchpad) free(window->scratchpad);
     if (window->role) CFRelease(window->role);
     if (window->subrole) CFRelease(window->subrole);
     if (window->title) CFRelease(window->title);

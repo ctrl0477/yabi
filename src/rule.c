@@ -16,6 +16,7 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
     char *escaped_srole = srole ? ts_string_escape(srole) : NULL;
 
     char *escaped_label = rule->label ? ts_string_escape(rule->label) : NULL;
+    char *escaped_scratchpad = rule->effects.scratchpad ? ts_string_escape(rule->effects.scratchpad) : NULL;
 
     fprintf(rsp,
             "{\n"
@@ -28,6 +29,8 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
             "\t\"display\":%d,\n"
             "\t\"space\":%d,\n"
             "\t\"follow_space\":%s,\n"
+            "\t\"scratchpad\":\"%s\",\n"
+            "\t\"auto_hide\":%s,\n"
             "\t\"manage\":%s,\n"
             "\t\"mouse_follows_focus\":%s,\n"
             "\t\"native-fullscreen\":%s,\n"
@@ -44,6 +47,8 @@ void rule_serialise(FILE *rsp, struct rule *rule, int index)
             rule->effects.did ? display_manager_display_id_arrangement(rule->effects.did) : 0,
             rule->effects.sid ? space_manager_mission_control_index(rule->effects.sid) : 0,
             json_bool(rule_effects_check_flag(&rule->effects, RULE_FOLLOW_SPACE)),
+            escaped_scratchpad ? escaped_scratchpad : rule->effects.scratchpad ? rule->effects.scratchpad : "",
+            json_optional_bool(rule->effects.auto_hide),
             json_optional_bool(rule->effects.manage),
             json_optional_bool(rule->effects.mff),
             json_optional_bool(rule->effects.fullscreen),
@@ -67,6 +72,8 @@ void rule_combine_effects(struct rule_effects *effects, struct rule_effects *res
         }
     }
 
+    if (effects->scratchpad)              result->scratchpad = effects->scratchpad;
+    if (effects->auto_hide  != RULE_PROP_UD) result->auto_hide  = effects->auto_hide;
     if (effects->manage     != RULE_PROP_UD) result->manage     = effects->manage;
     if (effects->mff        != RULE_PROP_UD) result->mff        = effects->mff;
     if (effects->fullscreen != RULE_PROP_UD) result->fullscreen = effects->fullscreen;
@@ -162,9 +169,10 @@ void rule_destroy(struct rule *rule)
     if (rule_check_flag(rule, RULE_ROLE_VALID))    regfree(&rule->role_regex);
     if (rule_check_flag(rule, RULE_SUBROLE_VALID)) regfree(&rule->subrole_regex);
 
-    if (rule->label)   free(rule->label);
-    if (rule->app)     free(rule->app);
-    if (rule->title)   free(rule->title);
-    if (rule->role)    free(rule->role);
-    if (rule->subrole) free(rule->subrole);
+    if (rule->label)              free(rule->label);
+    if (rule->app)                free(rule->app);
+    if (rule->title)              free(rule->title);
+    if (rule->role)               free(rule->role);
+    if (rule->subrole)            free(rule->subrole);
+    if (rule->effects.scratchpad) free(rule->effects.scratchpad);
 }

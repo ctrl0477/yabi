@@ -30,7 +30,8 @@ typedef TEST_SIG(function);
     TEST_ENTRY(view_swap_node_window_cases)                    \
     TEST_ENTRY(window_tab_member_release)                      \
     TEST_ENTRY(default_config_file_creation)                   \
-    TEST_ENTRY(skip_window_focus_animation_guards)
+    TEST_ENTRY(skip_window_focus_animation_guards)             \
+    TEST_ENTRY(scratchpad_auto_hide_and_rule_effects)
 
 static struct {
     const char *name;

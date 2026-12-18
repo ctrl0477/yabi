@@ -28,9 +28,11 @@ struct rule_effects
 {
     uint32_t did;
     uint64_t sid;
+    char *scratchpad;
     int manage;
     int mff;
     int fullscreen;
+    int auto_hide;
     unsigned grid[6];
     uint16_t flags;
 };

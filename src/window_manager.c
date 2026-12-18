@@ -89,7 +89,7 @@ void window_manager_apply_manage_rule_effects_to_window(struct space_manager *sm
     if (effects->manage == RULE_PROP_ON) {
         window_set_rule_flag(window, WINDOW_RULE_MANAGED);
         window_manager_make_window_floating(sm, wm, window, false, true);
-    } else if (effects->manage == RULE_PROP_OFF) {
+    } else if (effects->manage == RULE_PROP_OFF || effects->scratchpad) {
         window_clear_rule_flag(window, WINDOW_RULE_MANAGED);
         window_manager_make_window_floating(sm, wm, window, true, true);
     }
@@ -97,6 +97,17 @@ void window_manager_apply_manage_rule_effects_to_window(struct space_manager *sm
 
 void window_manager_apply_rule_effects_to_window(struct space_manager *sm, struct window_manager *wm, struct window *window, struct rule_effects *effects)
 {
+    if (effects->scratchpad) {
+        free(window->scratchpad);
+        window->scratchpad = string_copy(effects->scratchpad);
+    }
+
+    if (effects->auto_hide == RULE_PROP_ON) {
+        window_set_rule_flag(window, WINDOW_RULE_AUTO_HIDE);
+    } else if (effects->auto_hide == RULE_PROP_OFF) {
+        window_clear_rule_flag(window, WINDOW_RULE_AUTO_HIDE);
+    }
+
     if (effects->sid || effects->did) {
         if (!window_is_fullscreen(window) && !space_is_fullscreen(window_space(window->id))) {
             uint64_t sid = effects->sid ? effects->sid : display_space_id(effects->did);
@@ -121,6 +132,9 @@ void window_manager_apply_rule_effects_to_window(struct space_manager *sm, struc
     }
 
     if (effects->grid[0] != 0 && effects->grid[1] != 0) {
+        if (window->scratchpad) {
+            memcpy(window->scratchpad_grid, effects->grid, sizeof(window->scratchpad_grid));
+        }
         window_manager_apply_grid(sm, wm, window, effects->grid[0], effects->grid[1], effects->grid[2], effects->grid[3], effects->grid[4], effects->grid[5]);
     }
 }
@@ -1053,6 +1067,14 @@ struct window *window_manager_create_and_add_window(struct space_manager *sm, st
             window->is_eligible = true;
             window_manager_apply_rules_to_window(sm, wm, window, window_title, window_role, window_subrole, one_shot_rules);
 
+            if (window->scratchpad &&
+                window_check_rule_flag(window, WINDOW_RULE_AUTO_HIDE) &&
+                !application->is_hidden &&
+                !application_is_frontmost(application)) {
+                wm->scratchpad_showing_wid = window->id;
+                wm->scratchpad_show_time = read_os_timer();
+            }
+
             if (application->is_hidden)                              goto out;
             if (window_check_flag(window, WINDOW_MINIMISE))          goto out;
             if (window_check_flag(window, WINDOW_FULLSCREEN))        goto out;
@@ -1832,14 +1854,13 @@ void window_manager_send_window_to_space(struct space_manager *sm, struct window
     }
 }
 
-enum window_op_error window_manager_apply_grid(struct space_manager *sm, struct window_manager *wm, struct window *window, unsigned r, unsigned c, unsigned x, unsigned y, unsigned w, unsigned h)
+static enum window_op_error window_manager_apply_grid_on_display(struct space_manager *sm, struct window_manager *wm, struct window *window, uint32_t did, unsigned r, unsigned c, unsigned x, unsigned y, unsigned w, unsigned h)
 {
     TIME_FUNCTION;
 
     struct view *view = window_manager_find_managed_window(wm, window);
     if (view) return WINDOW_OP_ERROR_INVALID_SRC_VIEW;
 
-    uint32_t did = window_display_id(window->id);
     if (!did) return WINDOW_OP_ERROR_INVALID_SRC_VIEW;
 
     if (r == 0 || c == 0) return WINDOW_OP_ERROR_INVALID_SRC_VIEW;
@@ -1889,6 +1910,163 @@ enum window_op_error window_manager_apply_grid(struct space_manager *sm, struct 
 
     window_manager_animate_window((struct window_capture) { .window = window, .x = fx, .y = fy, .w = fw, .h = fh });
     return WINDOW_OP_ERROR_SUCCESS;
+}
+
+enum window_op_error window_manager_apply_grid(struct space_manager *sm, struct window_manager *wm, struct window *window, unsigned r, unsigned c, unsigned x, unsigned y, unsigned w, unsigned h)
+{
+    uint32_t did = window_display_id(window->id);
+    return window_manager_apply_grid_on_display(sm, wm, window, did, r, c, x, y, w, h);
+}
+
+#define SCRATCHPAD_SHOW_GRACE_MS 250.0f
+
+static bool should_auto_hide_scratchpad(struct window *window, uint32_t showing_wid, uint64_t show_time, uint64_t now, pid_t active_pid, uint64_t active_sid, uint64_t window_sid, bool check_space)
+{
+    if (!window || !window->scratchpad) return false;
+    if (!window_check_rule_flag(window, WINDOW_RULE_AUTO_HIDE)) return false;
+    if (!window->application || window->application->is_hidden) return false;
+
+    if (window->id == showing_wid && elapsed_ms_since(show_time, now) < SCRATCHPAD_SHOW_GRACE_MS) {
+        return false;
+    }
+
+    if (active_pid > 0 && window->application->pid == active_pid) {
+        return false;
+    }
+
+    if (check_space) {
+        return active_sid != 0 && window_sid != active_sid;
+    }
+
+    return true;
+}
+
+static void window_manager_hide_window_application(struct window_manager *wm, struct window *window, uint64_t sid, bool hand_off_focus)
+{
+    if (!window || !window->application) return;
+
+    if (wm->scratchpad_showing_wid == window->id) {
+        wm->scratchpad_showing_wid = 0;
+    }
+
+    if (hand_off_focus) {
+        window_manager_hand_off_space_focus(wm, sid, window->id, true);
+    } else if (sid && !space_is_visible(sid)) {
+        window_manager_hand_off_space_focus(wm, sid, window->id, false);
+    }
+
+    AXUIElementSetAttributeValue(window->application->ref, kAXHiddenAttribute, kCFBooleanTrue);
+    window->application->is_hidden = true;
+}
+
+void window_manager_auto_hide_scratchpads(struct window_manager *wm, pid_t active_pid, uint64_t active_sid, bool check_space)
+{
+    uint64_t now = read_os_timer();
+
+    table_for (struct window *window, wm->window, {
+        if (!window->is_root || !window->scratchpad) continue;
+        if (!window_check_rule_flag(window, WINDOW_RULE_AUTO_HIDE)) continue;
+        if (!window->application || window->application->is_hidden) continue;
+
+        uint64_t window_sid = check_space ? window_space(window->id) : 0;
+        if (should_auto_hide_scratchpad(window, wm->scratchpad_showing_wid, wm->scratchpad_show_time, now, active_pid, active_sid, window_sid, check_space)) {
+            window_manager_hide_window_application(wm, window, window_sid, false);
+        }
+    })
+}
+
+static struct window *window_manager_find_scratchpad_window(struct space_manager *sm, struct window_manager *wm, const char *name)
+{
+    table_for (struct window *window, wm->window, {
+        if (window->is_root && window->scratchpad && string_equals(window->scratchpad, name)) {
+            return window;
+        }
+    })
+
+    for (int i = 0; i < buf_len(wm->rules); ++i) {
+        struct rule *rule = &wm->rules[i];
+        if (!rule->effects.scratchpad || !string_equals(rule->effects.scratchpad, name)) continue;
+
+        table_for (struct window *window, wm->window, {
+            if (!window->is_root) continue;
+            if (!window_manager_rule_matches_window(rule, window, window_title_ts(window), window_role_ts(window), window_subrole_ts(window))) continue;
+
+            window_manager_apply_manage_rule_effects_to_window(sm, wm, window, &rule->effects);
+            if (window_manager_is_window_eligible(window)) {
+                window->is_eligible = true;
+                window_manager_apply_rule_effects_to_window(sm, wm, window, &rule->effects);
+                return window;
+            }
+        })
+    }
+
+    return NULL;
+}
+
+bool window_manager_toggle_window_scratchpad(struct space_manager *sm, struct window_manager *wm, const char *name)
+{
+    TIME_FUNCTION;
+
+    struct window *window = window_manager_find_scratchpad_window(sm, wm, name);
+    if (!window) return false;
+
+    uint64_t active_sid = space_manager_active_space();
+    if (!active_sid) active_sid = sm->current_space_id;
+
+    uint64_t current_sid = window_space(window->id);
+    bool is_hidden = window->application->is_hidden || application_is_hidden(window->application);
+    bool is_minimised = window_check_flag(window, WINDOW_MINIMISE);
+    bool is_focused = application_is_frontmost(window->application) &&
+                      (wm->focused_window_id == window->id || application_focused_window(window->application) == window->id);
+
+    if (!is_hidden && !is_minimised && current_sid == active_sid && is_focused) {
+        window_manager_hide_window_application(wm, window, active_sid, true);
+        return true;
+    }
+
+    if (!window_check_flag(window, WINDOW_FLOAT)) {
+        window_manager_make_window_floating(sm, wm, window, true, true);
+    }
+
+    if (active_sid && space_is_user(active_sid) && current_sid != active_sid) {
+        space_manager_move_window_to_space(active_sid, window);
+        for (int i = 0; i < 25; ++i) {
+            if (window_space(window->id) == active_sid) break;
+            usleep(2000);
+        }
+    }
+
+    if (is_minimised) {
+        window_manager_deminimise_window(window);
+    }
+
+    if (window_check_rule_flag(window, WINDOW_RULE_AUTO_HIDE)) {
+        wm->scratchpad_showing_wid = window->id;
+        wm->scratchpad_show_time = read_os_timer();
+    }
+
+    if (is_hidden) {
+        AXUIElementSetAttributeValue(window->application->ref, kAXHiddenAttribute, kCFBooleanFalse);
+        window->application->is_hidden = false;
+    }
+
+    if (window->scratchpad_grid[0] != 0 && window->scratchpad_grid[1] != 0) {
+        uint32_t did = active_sid ? space_display_id(active_sid) : window_display_id(window->id);
+        if (did) {
+            window_manager_apply_grid_on_display(sm, wm, window, did,
+                                                 window->scratchpad_grid[0], window->scratchpad_grid[1],
+                                                 window->scratchpad_grid[2], window->scratchpad_grid[3],
+                                                 window->scratchpad_grid[4], window->scratchpad_grid[5]);
+            window->frame = window_ax_frame(window);
+        }
+    }
+
+    if (active_sid && space_is_user(active_sid)) {
+        SLSSpaceSetFrontPSN(g_connection, active_sid, window->application->psn);
+    }
+    window_manager_focus_window_with_raise(&window->application->psn, window->id, window->ref);
+
+    return true;
 }
 
 void window_manager_make_window_floating(struct space_manager *sm, struct window_manager *wm, struct window *window, bool should_float, bool force)
