@@ -215,13 +215,80 @@ TEST_FUNC(default_config_file_creation,
     FILE *f = fopen(path, "r");
     TEST_CHECK(f != NULL, true);
     if (f) {
-        char buf[2048] = {0};
+        char buf[4096] = {0};
         size_t n = fread(buf, 1, sizeof(buf) - 1, f);
         fclose(f);
         TEST_CHECK(n, sizeof(DEFAULT_CONFIG_CONTENT) - 1);
         TEST_CHECK(strcmp(buf, DEFAULT_CONFIG_CONTENT) == 0, true);
     }
 
+    // Default skhdrc is created when none exists in any allowed location.
+    char skhd_path[PATH_MAX] = {0};
+    TEST_CHECK(get_skhd_config_file(skhd_path, sizeof(skhd_path)), false);
+    TEST_CHECK(ensure_default_skhd_config_file(skhd_path, sizeof(skhd_path)), true);
+    TEST_CHECK(file_exists(skhd_path), true);
+    TEST_CHECK(get_skhd_config_file(skhd_path, sizeof(skhd_path)), true);
+    TEST_CHECK(ensure_default_skhd_config_file(skhd_path, sizeof(skhd_path)), false);
+
+    FILE *sf = fopen(skhd_path, "r");
+    TEST_CHECK(sf != NULL, true);
+    if (sf) {
+        char sbuf[4096] = {0};
+        size_t sn = fread(sbuf, 1, sizeof(sbuf) - 1, sf);
+        fclose(sf);
+        TEST_CHECK(sn, sizeof(DEFAULT_SKHD_CONFIG_CONTENT) - 1);
+        TEST_CHECK(strcmp(sbuf, DEFAULT_SKHD_CONFIG_CONTENT) == 0, true);
+    }
+
+    unlink(skhd_path);
+
+    // Existing skhdrc in ~/.config/skhd/skhdrc prevents creating ~/.skhdrc.
+    char dot_config[PATH_MAX] = {0};
+    char dot_config_skhd[PATH_MAX] = {0};
+    char xdg_skhd_file[PATH_MAX] = {0};
+    snprintf(dot_config, sizeof(dot_config), "%s/.config", tmp_dir);
+    snprintf(dot_config_skhd, sizeof(dot_config_skhd), "%s/skhd", dot_config);
+    snprintf(xdg_skhd_file, sizeof(xdg_skhd_file), "%s/skhdrc", dot_config_skhd);
+    TEST_CHECK(mkdir(dot_config, 0755), 0);
+    TEST_CHECK(mkdir(dot_config_skhd, 0755), 0);
+    FILE *ef = fopen(xdg_skhd_file, "w");
+    TEST_CHECK(ef != NULL, true);
+    if (ef) fclose(ef);
+
+    TEST_CHECK(get_skhd_config_file(skhd_path, sizeof(skhd_path)), true);
+    TEST_CHECK(strcmp(skhd_path, xdg_skhd_file) == 0, true);
+    TEST_CHECK(ensure_default_skhd_config_file(skhd_path, sizeof(skhd_path)), false);
+
+    char home_skhdrc[PATH_MAX] = {0};
+    snprintf(home_skhdrc, sizeof(home_skhdrc), "%s/.skhdrc", tmp_dir);
+    TEST_CHECK(file_exists(home_skhdrc), false);
+
+    unlink(xdg_skhd_file);
+    rmdir(dot_config_skhd);
+
+    // Existing skhdrc in $XDG_CONFIG_HOME/skhd/skhdrc also prevents creating ~/.skhdrc.
+    char custom_xdg[PATH_MAX] = {0};
+    char custom_xdg_skhd[PATH_MAX] = {0};
+    char custom_xdg_skhd_file[PATH_MAX] = {0};
+    snprintf(custom_xdg, sizeof(custom_xdg), "%s/xdg", tmp_dir);
+    snprintf(custom_xdg_skhd, sizeof(custom_xdg_skhd), "%s/skhd", custom_xdg);
+    snprintf(custom_xdg_skhd_file, sizeof(custom_xdg_skhd_file), "%s/skhdrc", custom_xdg_skhd);
+    TEST_CHECK(mkdir(custom_xdg, 0755), 0);
+    TEST_CHECK(mkdir(custom_xdg_skhd, 0755), 0);
+    FILE *xf = fopen(custom_xdg_skhd_file, "w");
+    TEST_CHECK(xf != NULL, true);
+    if (xf) fclose(xf);
+
+    setenv("XDG_CONFIG_HOME", custom_xdg, 1);
+    TEST_CHECK(get_skhd_config_file(skhd_path, sizeof(skhd_path)), true);
+    TEST_CHECK(strcmp(skhd_path, custom_xdg_skhd_file) == 0, true);
+    TEST_CHECK(ensure_default_skhd_config_file(skhd_path, sizeof(skhd_path)), false);
+    TEST_CHECK(file_exists(home_skhdrc), false);
+
+    unlink(custom_xdg_skhd_file);
+    rmdir(custom_xdg_skhd);
+    rmdir(custom_xdg);
+    rmdir(dot_config);
     unlink(path);
     rmdir(tmp_dir);
 

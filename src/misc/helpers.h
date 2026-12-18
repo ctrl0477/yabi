@@ -237,22 +237,32 @@ static inline bool file_can_execute(char *filename)
     return access(filename, X_OK) == 0;
 }
 
-static bool get_config_file(char *restrict filename, char *restrict buffer, int buffer_size)
+static bool get_app_config_file(const char *app_name, const char *filename, char *buffer, int buffer_size)
 {
     char *xdg_home = getenv("XDG_CONFIG_HOME");
     if (xdg_home && *xdg_home) {
-        snprintf(buffer, buffer_size, "%s/yabi/%s", xdg_home, filename);
+        snprintf(buffer, (size_t)buffer_size, "%s/%s/%s", xdg_home, app_name, filename);
         if (file_exists(buffer)) return true;
     }
 
     char *home = getenv("HOME");
-    if (!home) return false;
+    if (!home || !*home) return false;
 
-    snprintf(buffer, buffer_size, "%s/.config/yabi/%s", home, filename);
+    snprintf(buffer, (size_t)buffer_size, "%s/.config/%s/%s", home, app_name, filename);
     if (file_exists(buffer)) return true;
 
-    snprintf(buffer, buffer_size, "%s/.%s", home, filename);
+    snprintf(buffer, (size_t)buffer_size, "%s/.%s", home, filename);
     return file_exists(buffer);
+}
+
+static bool get_config_file(char *restrict filename, char *restrict buffer, int buffer_size)
+{
+    return get_app_config_file("yabi", filename, buffer, buffer_size);
+}
+
+static bool get_skhd_config_file(char *restrict buffer, int buffer_size)
+{
+    return get_app_config_file("skhd", "skhdrc", buffer, buffer_size);
 }
 
 static const char DEFAULT_CONFIG_CONTENT[] =
@@ -268,33 +278,85 @@ static const char DEFAULT_CONFIG_CONTENT[] =
     "    window_placement             second_child   \\\n"
     "    window_insertion_point       focused        \\\n"
     "    split_ratio                  0.50           \\\n"
-    "    top_padding                  0              \\\n"
-    "    bottom_padding               0              \\\n"
-    "    left_padding                 0              \\\n"
-    "    right_padding                0              \\\n"
-    "    window_gap                   0              \\\n"
+    "    top_padding                  3              \\\n"
+    "    bottom_padding               3              \\\n"
+    "    left_padding                 3              \\\n"
+    "    right_padding                3              \\\n"
+    "    window_gap                   3              \\\n"
     "    layout                       bsp            \\\n"
     "    mouse_modifier               fn             \\\n"
     "    mouse_action1                move           \\\n"
     "    mouse_action2                resize         \\\n"
-    "    mouse_drop_action            swap\n";
+    "    mouse_drop_action            swap\n"
+    "\n"
+    "# window rules\n"
+    "yabi -m rule --add label=\"quake-terminal\" app=\"^Alacritty$\" title=\"^QuakeTerminal$\" scratchpad=quake auto_hide=on grid=6:6:1:1:4:4\n";
 
-static bool write_default_config_file(char *buffer, int buffer_size)
+static const char DEFAULT_SKHD_CONFIG_CONTENT[] =
+    "# Navigating windows within a space\n"
+    "alt - h : yabi -m window --focus west\n"
+    "alt - j : yabi -m window --focus south\n"
+    "alt - k : yabi -m window --focus north\n"
+    "alt - l : yabi -m window --focus east\n"
+    "\n"
+    "# Moving windows within a space\n"
+    "shift + alt - h : yabi -m window --swap west\n"
+    "shift + alt - j : yabi -m window --swap south\n"
+    "shift + alt - k : yabi -m window --swap north\n"
+    "shift + alt - l : yabi -m window --swap east\n"
+    "\n"
+    "# Change space\n"
+    "alt - 1 : yabi -m space --focus 1\n"
+    "alt - 2 : yabi -m space --focus 2\n"
+    "alt - 3 : yabi -m space --focus 3\n"
+    "alt - 4 : yabi -m space --focus 4\n"
+    "alt - 5 : yabi -m space --focus 5\n"
+    "alt - 6 : yabi -m space --focus 6\n"
+    "alt - 7 : yabi -m space --focus 7\n"
+    "alt - 8 : yabi -m space --focus 8\n"
+    "alt - 9 : yabi -m space --focus 9\n"
+    "alt - 0 : yabi -m space --focus 10\n"
+    "\n"
+    "# Send window to a space\n"
+    "shift + alt - 1 : yabi -m window --space 1\n"
+    "shift + alt - 2 : yabi -m window --space 2\n"
+    "shift + alt - 3 : yabi -m window --space 3\n"
+    "shift + alt - 4 : yabi -m window --space 4\n"
+    "shift + alt - 5 : yabi -m window --space 5\n"
+    "shift + alt - 6 : yabi -m window --space 6\n"
+    "shift + alt - 7 : yabi -m window --space 7\n"
+    "shift + alt - 8 : yabi -m window --space 8\n"
+    "shift + alt - 9 : yabi -m window --space 9\n"
+    "shift + alt - 0 : yabi -m window --space 10\n"
+    "\n"
+    "# Toggle window float\n"
+    "alt - t : yabi -m window --toggle float; \\\n"
+    "          yabi -m window --grid 4:4:1:1:2:2\n"
+    "\n"
+    "# Simulated fullscreen\n"
+    "alt - f : yabi -m window --toggle zoom-fullscreen\n"
+    "\n"
+    "# Native fullscreen\n"
+    "shift + alt - f : yabi -m window --toggle native-fullscreen\n"
+    "\n"
+    "# Toggle quake terminal\n"
+    "ctrl + alt - t : yabi -m window --toggle quake || open -n -a Alacritty --args -o window.dynamic_title=false --title QuakeTerminal\n";
+
+static bool write_default_file(const char *dotfile, const char *content, size_t total, mode_t mode, char *buffer, int buffer_size)
 {
     char *home = getenv("HOME");
     if (!home || !*home) return false;
 
-    int written = snprintf(buffer, (size_t)buffer_size, "%s/.yabirc", home);
+    int written = snprintf(buffer, (size_t)buffer_size, "%s/.%s", home, dotfile);
     if (written < 0 || written >= buffer_size) return false;
 
-    int fd = open(buffer, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0755);
+    int fd = open(buffer, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode);
     if (fd == -1) return false;
 
-    size_t total = sizeof(DEFAULT_CONFIG_CONTENT) - 1;
     size_t offset = 0;
 
     while (offset < total) {
-        ssize_t n = write(fd, DEFAULT_CONFIG_CONTENT + offset, total - offset);
+        ssize_t n = write(fd, content + offset, total - offset);
         if (n < 0) {
             if (errno == EINTR) continue;
             close(fd);
@@ -312,15 +374,41 @@ static bool write_default_config_file(char *buffer, int buffer_size)
     return true;
 }
 
+static bool write_default_config_file(char *buffer, int buffer_size)
+{
+    return write_default_file("yabirc", DEFAULT_CONFIG_CONTENT, sizeof(DEFAULT_CONFIG_CONTENT) - 1, 0755, buffer, buffer_size);
+}
+
+static bool write_default_skhd_config_file(char *buffer, int buffer_size)
+{
+    return write_default_file("skhdrc", DEFAULT_SKHD_CONFIG_CONTENT, sizeof(DEFAULT_SKHD_CONFIG_CONTENT) - 1, 0644, buffer, buffer_size);
+}
+
+static bool ensure_default_skhd_config_file(char *buffer, int buffer_size)
+{
+    if (get_skhd_config_file(buffer, buffer_size)) return false;
+
+    if (write_default_skhd_config_file(buffer, buffer_size)) {
+        debug("yabi: wrote default skhd configuration file '%s'\n", buffer);
+        return true;
+    }
+
+    warn("yabi: could not create default skhd configuration file..\n");
+    return false;
+}
+
 static void exec_config_file(char *config_file, int config_file_size)
 {
+    char skhd_config_file[PATH_MAX] = {0};
+    ensure_default_skhd_config_file(skhd_config_file, sizeof(skhd_config_file));
+
     if (config_file[0] == '\0' && !get_config_file("yabirc", config_file, config_file_size)) {
         if (write_default_config_file(config_file, config_file_size)) {
             debug("yabi: wrote default configuration file '%s'\n", config_file);
         } else {
             warn("yabi: could not locate or create config file..\n");
+            return;
         }
-        return;
     }
 
     if (!file_exists(config_file)) {
