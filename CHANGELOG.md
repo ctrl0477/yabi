@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [10.3.0] - 2026-12-18
+### Added
+- Added SIP-compliant native scratchpad support via `scratchpad=<LABEL>` and `auto_hide=on|off` window rules and `yabi -m window --toggle <LABEL>`, using application-level Accessibility hiding (`kAXHiddenAttribute`) with space focus handoff and automatic hiding when focus leaves to another application, space, or display.
+- Automatically generate default `~/.skhdrc` alongside `~/.yabirc` on first launch when no existing configuration file is found across any allowed location (`$XDG_CONFIG_HOME`, `~/.config`, or `~`), pre-configured with window/space hotkeys and the Alacritty quake terminal scratchpad setup.
+
+### Changed
+- Updated the generated default `~/.yabirc` and `examples/yabirc` / `examples/skhdrc` to include `3` px padding/gap, the Alacritty quake terminal scratchpad rule, and ready-to-use `skhd` bindings, and immediately execute a freshly generated `~/.yabirc` on first launch.
+
 ## [10.2.4] - 2026-12-14
 ### Fixed
 - Prevented closing a window or quitting an application from jumping to the space containing the previously selected window by handing off focus to the next remaining window on the current space (or Finder with `kCPSNoWindows` if empty) and suppressing `skip_window_focus_animation` redirects caused by window-close focus fallbacks.

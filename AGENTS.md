@@ -17,4 +17,4 @@
 
 ---
 
-*as per release v10.2.4*
+*as per release v10.3.0*

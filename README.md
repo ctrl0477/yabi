@@ -4,7 +4,7 @@
 [![Documentation Badge](https://img.shields.io/badge/view-documentation-green.svg)](https://github.com/ctrl0477/yabi/blob/main/doc/yabi.asciidoc)
 [![Wiki Badge](https://img.shields.io/badge/view-wiki-green.svg)](https://github.com/ctrl0477/yabi/wiki)
 [![Changelog Badge](https://img.shields.io/badge/view-changelog-green.svg)](https://github.com/ctrl0477/yabi/blob/main/CHANGELOG.md)
-[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/compare/v10.2.4...main)
+[![Version Badge](https://img.shields.io/github/commits-since/ctrl0477/yabi/latest.svg?color=green)](https://github.com/ctrl0477/yabi/compare/v10.3.0...main)
 
 ## About
 
@@ -12,8 +12,8 @@
 It uses the `yabi` binary and CLI to let you control your windows, spaces and displays freely, with optional user-defined keyboard shortcuts using [&nearr;&nbsp;skhd][gh-skhd] and other third-party software.
 
 The primary function of yabi is binary space partitioning (BSP) tiling window management; automatically modifying your window layout to allow you to focus on the content of your windows without distractions.
-Core features include BSP/stack/float layouts, focus-follows-mouse, rules and signals, and animation-free space switching—all with macOS System Integrity Protection enabled.
-To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support, the SIP-disabling scripting addition, and non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, scratchpads, and insert feedback overlays). Existing upstream yabai (`yabairc`) configurations that set those removed options should remove those lines.
+Core features include BSP/stack/float layouts, focus-follows-mouse, rules and signals, SIP-compliant scratchpads with auto-hide, and animation-free space switching—all with macOS System Integrity Protection enabled.
+To keep the codebase lean and maintainable, yabi intentionally omits legacy Intel (x86-64) and pre-Sequoia macOS support, the SIP-disabling scripting addition, and non-core cosmetic extras (such as window frame animations, window opacity, window shadows, Picture-in-Picture, and insert feedback overlays). Existing upstream yabai (`yabairc`) configurations that set those removed options should remove those lines.
 
 ## Installation and Configuration
 
@@ -46,6 +46,7 @@ The compiled binary is written to `./bin/yabi` and is automatically ad-hoc code-
 ### Configuration
 
 - The [&nearr;&nbsp;yabi&nbsp;wiki][yabi-wiki] has detailed setup instructions and explains how to uninstall completely.
+- On first launch, yabi checks all allowed configuration locations (`$XDG_CONFIG_HOME`, `~/.config`, and `~`) and automatically creates default `~/.yabirc` and `~/.skhdrc` files (including an Alacritty quake terminal scratchpad setup) if none are found.
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabi-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabi-docs] or the wiki for further information.
 - Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
 
@@ -78,7 +79,7 @@ Licensed works, modifications, and larger works may be distributed under differe
 
 ---
 
-*as per release v10.2.4*
+*as per release v10.3.0*
 
 <!-- Project internal links -->
 [yabi-license]: LICENSE

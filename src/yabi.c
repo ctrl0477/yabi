@@ -18,8 +18,8 @@
 #define HELP_OPT_SHRT           "-h"
 
 #define MAJOR  10
-#define MINOR  2
-#define PATCH  4
+#define MINOR  3
+#define PATCH  0
 
 struct signal *g_signal_event[SIGNAL_TYPE_COUNT];
 struct process_manager g_process_manager;

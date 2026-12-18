@@ -2,12 +2,12 @@
 .\"     Title: yabi
 .\"    Author: [see the "AUTHOR(S)" section]
 .\" Generator: Asciidoctor 2.0.26
-.\"      Date: 2026-12-06
+.\"      Date: 2026-12-18
 .\"    Manual: Yabi Manual
 .\"    Source: Yabi
 .\"  Language: English
 .\"
-.TH "YABI" "1" "2026-12-06" "Yabi" "Yabi Manual"
+.TH "YABI" "1" "2026-12-18" "Yabi" "Yabi Manual"
 .ie \n(.g .ds Aq \(aq
 .el       .ds Aq '
 .ss \n[.ss] 0
@@ -479,9 +479,13 @@ If type is \fIrel\fP the split ratio of the selected window is changed by \fIdr\
 A positive/negative delta will increase/decrease the size of the left\-child.
 .RE
 .sp
-\fB\-\-toggle\fP \fIfloat|split|zoom\-parent|zoom\-fullscreen|windowed\-fullscreen|native\-fullscreen\fP
+\fB\-\-toggle\fP \fIfloat|split|zoom\-parent|zoom\-fullscreen|windowed\-fullscreen|native\-fullscreen|<STRING>\fP
 .RS 4
-Toggle the given property of the selected window.
+Toggle the given property of the selected window, or toggle a named scratchpad window.
+.br
+When toggling a scratchpad, the matching window is hidden via its application process if it is focused on the active space; otherwise it is moved to the active space, unhidden, re\-applied to its rule grid on the active display, and focused.
+.br
+Returns a non\-zero exit code if no matching scratchpad window is currently running.
 .RE
 .SS "Query"
 .SS "General Syntax"
@@ -582,6 +586,7 @@ WINDOW
     "pid": number,
     "app": string,
     "title": string,
+    "scratchpad": string,
     "frame": object {
         "x": number,
         "y": number,
@@ -751,6 +756,20 @@ Window should enter native macOS fullscreen mode.
 .RS 4
 Set window frame based on a self\-defined grid.
 .RE
+.sp
+\fBscratchpad=\fI<LABEL>\fP\fP
+.RS 4
+Assign matching window to a named scratchpad toggled with \f(CRyabi \-m window \-\-toggle <LABEL>\fP.
+.br
+Scratchpad windows float automatically unless \f(CRmanage=on\fP is explicitly specified.
+.br
+Hiding operates on the owning application process (SIP\-compliant); for multi\-window apps such as terminals, launch the scratchpad as its own instance (e.g. \f(CRopen \-n \-a Alacritty \-\-args ...\fP).
+.RE
+.sp
+\fBauto_hide=\fI<BOOL_SEL>\fP\fP
+.RS 4
+Automatically hide a scratchpad window when focus moves to another application, space, or display.
+.RE
 .SS "DATAFORMAT"
 .sp
 .if n .RS 4
@@ -766,6 +785,8 @@ Set window frame based on a self\-defined grid.
     "display": number,
     "space": number,
     "follow_space": bool,
+    "scratchpad": string,
+    "auto_hide": bool (optional),
     "manage": bool (optional),
     "mouse_follows_focus": bool (optional),
     "native\-fullscreen": bool (optional),
@@ -1057,4 +1078,4 @@ If \fByabi\fP can\(cqt handle a message, it will return a non\-zero exit code.
 .sp
 Åsmund Vikane <aasvi93 at gmail.com>
 .sp
-\fIas per release v10.2.4\fP
+\fIas per release v10.3.0\fP
