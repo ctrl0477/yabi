@@ -68,7 +68,7 @@ Open **System Settings > Privacy & Security > Accessibility** and turn on yabi (
 
 **skhd**
 
-Grant skhd the same permission, using the path from `realpath "$(which skhd)"`, then run `skhd --restart-service`. Unlike yabi, skhd does not restart by itself.
+Grant skhd the same permission, using the path from `realpath "$(which skhd)"`. Like yabi, [skhd 0.3.10 or later](https://github.com/ctrl0477/skhd) (`brew install ctrl0477/tap/skhd`) waits for access and starts by itself once it is granted. Older versions of skhd do not: run `skhd --restart-service` after granting access.
 
 **After upgrading**
 
