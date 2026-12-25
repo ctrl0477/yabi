@@ -274,10 +274,14 @@ void mouse_state_init(struct mouse_state *state)
     state->drop_action = MOUSE_MODE_SWAP;
 }
 
-bool mouse_handler_begin(struct mouse_state *mouse_state, uint32_t mask)
-{
-    if (mouse_state->handle) return true;
+#define MOUSE_TAP_RETRY_INTERVAL 5.0
 
+static CFRunLoopTimerRef mouse_tap_retry_timer;
+static uint32_t mouse_tap_retry_mask;
+static bool mouse_tap_failure_reported;
+
+static bool mouse_handler_create_tap(struct mouse_state *mouse_state, uint32_t mask)
+{
     mouse_state->handle = CGEventTapCreate(kCGHIDEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, mask, mouse_handler, mouse_state);
     if (!mouse_state->handle) return false;
 
@@ -294,8 +298,74 @@ bool mouse_handler_begin(struct mouse_state *mouse_state, uint32_t mask)
     return true;
 }
 
+static void mouse_handler_cancel_retry(void)
+{
+    if (!mouse_tap_retry_timer) return;
+
+    CFRunLoopTimerInvalidate(mouse_tap_retry_timer);
+    CFRelease(mouse_tap_retry_timer);
+    mouse_tap_retry_timer = NULL;
+}
+
+static void mouse_handler_retry_timer_handler(CFRunLoopTimerRef timer, void *context)
+{
+    (void) timer;
+    struct mouse_state *mouse_state = context;
+
+    if (mouse_state->handle || mouse_handler_create_tap(mouse_state, mouse_tap_retry_mask)) {
+        mouse_handler_cancel_retry();
+        mouse_tap_failure_reported = false;
+        warn("yabi: mouse event tap started. mouse actions and focus_follows_mouse now work.\n");
+    }
+}
+
+//
+// NOTE: On macOS 27.3, CGEventTapCreate can return NULL even when the trust
+// check passed (partial access, or when started by launchd). Instead of
+// exiting, which made launchd restart yabi in a loop, report the problem once
+// and keep retrying, so mouse actions start working once access is fixed.
+//
+static void mouse_handler_schedule_retry(struct mouse_state *mouse_state, uint32_t mask)
+{
+    mouse_tap_retry_mask = mask;
+
+    if (!mouse_tap_failure_reported) {
+        mouse_tap_failure_reported = true;
+        warn("yabi: could not create the mouse event tap. mouse actions and focus_follows_mouse are off; tiling and keyboard commands still work.\n"
+             "yabi: (accessibility full access: %s, post-event access: %s, listen-event access: %s)\n"
+             "yabi: check that yabi is turned on and allowed to control all apps in %s.\n"
+             "yabi: retrying every %.0f seconds.\n",
+             ax_access_check(false) == AX_ACCESS_FULL ? "yes" : "no",
+             CGPreflightPostEventAccess() ? "yes" : "no",
+             CGPreflightListenEventAccess() ? "yes" : "no",
+             ax_access_settings_path(),
+             MOUSE_TAP_RETRY_INTERVAL);
+    }
+
+    if (mouse_tap_retry_timer) return;
+
+    CFRunLoopTimerContext context = { .info = mouse_state };
+    mouse_tap_retry_timer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + MOUSE_TAP_RETRY_INTERVAL, MOUSE_TAP_RETRY_INTERVAL, 0, 0, mouse_handler_retry_timer_handler, &context);
+    CFRunLoopAddTimer(CFRunLoopGetMain(), mouse_tap_retry_timer, kCFRunLoopCommonModes);
+}
+
+bool mouse_handler_begin(struct mouse_state *mouse_state, uint32_t mask)
+{
+    if (mouse_state->handle) return true;
+
+    if (mouse_handler_create_tap(mouse_state, mask)) {
+        mouse_handler_cancel_retry();
+        return true;
+    }
+
+    mouse_handler_schedule_retry(mouse_state, mask);
+    return false;
+}
+
 void mouse_handler_end(struct mouse_state *mouse_state)
 {
+    mouse_handler_cancel_retry();
+
     if (!mouse_state->handle) return;
 
     CGEventTapEnable(mouse_state->handle, false);

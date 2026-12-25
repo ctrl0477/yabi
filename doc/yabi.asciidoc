@@ -30,6 +30,24 @@ Description
 
 *yabi* is a streamlined tiling window manager for Apple Silicon Macs (macOS 15+) based on binary space partitioning.
 
+Permissions
+-----------
+
+yabi needs permission to control other apps.
+
+macOS 15.0 to 27.2::
+    Open System Settings > Privacy & Security > Accessibility and turn on yabi.
+
+macOS 27.3 and later::
+    Open System Settings > Privacy & Security > System & App Protection Override, turn on yabi and allow it to control all apps, not only chosen apps. +
+    The "Accessibility" list is now for assistive technologies; yabi does not belong there. +
+    macOS no longer shows a dialog. If yabi is not listed, look under "Recently Requested", or click + and add the real path of the binary, as printed by `realpath "$(which yabi)"`.
+
+Run yabi as a launchd service (*--start-service*). When yabi is started from a terminal, macOS checks the access of the terminal app instead of yabi. +
+If access is missing or limited to some apps, yabi writes which setting to change to its error log (/tmp/yabi_$USER.err.log when run as a service) and waits. Once full access is granted it restarts itself. +
+If the mouse event tap cannot be created, yabi keeps running without mouse actions and focus_follows_mouse, logs the cause once, and retries every 5 seconds. +
+An ad-hoc signed binary counts as a new app after each build or upgrade, so its permission must be granted again.
+
 Options
 -------
 *--install-service*::

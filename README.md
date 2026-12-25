@@ -41,7 +41,40 @@ cd yabi
 make install
 ```
 
-The compiled binary is written to `./bin/yabi` and is automatically ad-hoc code-signed on build. To preserve macOS Accessibility permissions across rebuilds with a persistent certificate, run `make sign` (uses `yabi-cert` if available, falling back to ad-hoc signing).
+The compiled binary is written to `./bin/yabi` and is automatically ad-hoc code-signed on build. To preserve macOS permissions across rebuilds with a persistent certificate, run `make sign` (uses `yabi-cert` if available, falling back to ad-hoc signing).
+
+### Permissions
+
+yabi needs permission to control other apps. Start it as a service first, so that macOS checks yabi itself rather than your terminal:
+
+```sh
+yabi --start-service
+```
+
+**macOS 27.3 and later**
+
+1. Print the real path of the binary. The permission is tied to this file (for Homebrew it is inside the Cellar):
+   ```sh
+   realpath "$(which yabi)"
+   ```
+2. Open **System Settings > Privacy & Security > System & App Protection Override**. The separate **Accessibility** list is for assistive technologies; yabi does not belong there.
+3. macOS no longer shows a permission dialog. If yabi is listed under "Recently Requested", use that entry. Otherwise click **+**, press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd>, paste the path from step 1 and click **Open**.
+4. Turn yabi on and allow it to control **all apps**, not only chosen apps.
+5. yabi starts by itself within a few seconds. To check, run `tail /tmp/yabi_$USER.err.log`. It should end with `full access granted. restarting yabi..`.
+
+**macOS 15.0 to 27.2**
+
+Open **System Settings > Privacy & Security > Accessibility** and turn on yabi (click **+** to add it if it is not listed). yabi starts by itself once access is granted.
+
+**skhd**
+
+Grant skhd the same permission, using the path from `realpath "$(which skhd)"`, then run `skhd --restart-service`. Unlike yabi, skhd does not restart by itself.
+
+**After upgrading**
+
+Release binaries are ad-hoc signed and Homebrew installs each version at a new path, so macOS treats every upgrade as a new app. After `brew upgrade yabi`, remove the old yabi entry with **–**, add the new binary as above, and run `yabi --restart-service`.
+
+If access is missing, or limited to some apps, yabi writes which setting to change to `/tmp/yabi_$USER.err.log` and waits instead of exiting.
 
 ### Configuration
 
@@ -58,14 +91,14 @@ Make sure you fulfil all of them before filing an issue.
 |Requirement|Note|
 |-:|:-|
 |Operating&nbsp;System&nbsp;Apple Silicon|Sequoia 15.0+, Tahoe 26.0+, and Golden Gate 27.0+ are supported.|
-|Accessibility&nbsp;API|yabi must be given permission to utilise the Accessibility API and will request access upon launch. The application must be restarted after access has been granted.|
+|Permissions|yabi must be allowed to control all apps: in System Settings > Privacy & Security > System & App Protection Override on macOS 27.3+, or in System Settings > Privacy & Security > Accessibility on macOS 15.0–27.2. See [Permissions](#permissions).|
 |System&nbsp;Settings&nbsp;(macOS 15.x, 26.x, 27.x)|In the Desktop & Dock tab, inside the Mission Control pane, the setting "Displays have separate Spaces" must be enabled.|
 
 Please also take note of the following caveats.
 
 |Caveat|Note|
 |-:|:-|
-|Code&nbsp;Signing|When building from source (or installing from HEAD), it is necessary to codesign the binary so it retains its accessibility and automation privileges when updated or rebuilt.|
+|Code&nbsp;Signing|When building from source (or installing from HEAD), it is necessary to codesign the binary so it retains its accessibility and automation privileges when updated or rebuilt. Ad-hoc signed binaries look like a new app to macOS after every build or upgrade: remove the old yabi entry from the permission list and turn the new one on.|
 |Finder&nbsp;Desktop|Some people disable the Finder Desktop window using an undocumented defaults write command. This breaks focusing of empty spaces and should be avoided when using yabi. To re-activate the Finder Desktop, run: "defaults write com.apple.finder CreateDesktop -bool true".|
 |NSDocument-based&nbsp;Applications|Windows that utilise native macOS tabs such as Terminal and Finder are kept in a single tile by default (`window_native_tabs on`). Set `yabi -m config window_native_tabs off` to revert to treating each tab as a separate window.|
 |System&nbsp;Settings&nbsp;(macOS 15.x, 26.x, 27.x)|In the Desktop & Dock tab, inside the Mission Control pane, the setting "Automatically rearrange Spaces based on most recent use" should be disabled for commands that rely on the ordering of spaces to work reliably.|

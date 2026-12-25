@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Support the macOS 27.3 permission model: check for access to all apps with `kAXTrustedCheckTargetAllApplications`, tell partial access apart from none, and log which setting to change under System Settings > Privacy & Security > System & App Protection Override.
+- Wait for access instead of exiting with status 0 (which left the launchd service off for good), and restart automatically once full access is granted.
+- Keep running when the mouse event tap cannot be created instead of exiting with a failure status (which made launchd restart yabi in a loop); the cause is logged once and the tap is retried every 5 seconds.
 
 ## [10.3.0] - 2026-12-18
 ### Added

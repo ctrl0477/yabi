@@ -433,14 +433,53 @@ static void exec_config_file(char *config_file, int config_file_size)
     }
 }
 
-static inline bool ax_privilege(void)
+enum ax_access
 {
+    AX_ACCESS_NONE,
+    AX_ACCESS_PARTIAL,
+    AX_ACCESS_FULL
+};
+
+//
+// macOS 27.3 split the old Accessibility permission. yabi now belongs under
+// "System & App Protection Override", where the user can allow it to control
+// all apps or only chosen ones. AXIsProcessTrusted() returns true in both
+// cases, so full access has to be checked against kAXTrustedCheckTargetAllApplications.
+//
+static inline bool ax_access_is_per_app(void)
+{
+    if (__builtin_available(macOS 27.3, *)) return true;
+    return false;
+}
+
+static inline enum ax_access ax_access_check(bool prompt)
+{
+    CFBooleanRef prompt_value = prompt ? kCFBooleanTrue : kCFBooleanFalse;
+
+    if (__builtin_available(macOS 27.3, *)) {
+        const void *keys[] = { kAXTrustedCheckOptionPrompt, kAXTrustedCheckOptionTargetBundleIdentifier };
+        const void *values[] = { prompt_value, kAXTrustedCheckTargetAllApplications };
+        CFDictionaryRef options = CFDictionaryCreate(NULL, keys, values, array_count(keys), &kCFCopyStringDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+        bool full = AXIsProcessTrustedWithOptions(options);
+        CFRelease(options);
+
+        if (full) return AX_ACCESS_FULL;
+        return AXIsProcessTrusted() ? AX_ACCESS_PARTIAL : AX_ACCESS_NONE;
+    }
+
     const void *keys[] = { kAXTrustedCheckOptionPrompt };
-    const void *values[] = { kCFBooleanTrue };
+    const void *values[] = { prompt_value };
     CFDictionaryRef options = CFDictionaryCreate(NULL, keys, values, array_count(keys), &kCFCopyStringDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
     bool result = AXIsProcessTrustedWithOptions(options);
     CFRelease(options);
-    return result;
+    return result ? AX_ACCESS_FULL : AX_ACCESS_NONE;
+}
+
+static inline char *ax_access_settings_path(void)
+{
+    return ax_access_is_per_app()
+         ? "System Settings > Privacy & Security > System & App Protection Override"
+         : "System Settings > Privacy & Security > Accessibility";
 }
 
 static inline uint32_t ax_window_id(AXUIElementRef ref)

@@ -256,6 +256,78 @@ static void parse_arguments(int argc, char **argv)
     }
 }
 
+static void executable_path(char *buffer, size_t size)
+{
+    char raw[PATH_MAX];
+    uint32_t raw_size = sizeof(raw);
+
+    if (_NSGetExecutablePath(raw, &raw_size) != 0) {
+        snprintf(buffer, size, "yabi");
+        return;
+    }
+
+    char resolved[PATH_MAX];
+    snprintf(buffer, size, "%s", realpath(raw, resolved) ? resolved : raw);
+}
+
+static void ax_access_report(enum ax_access access, char *path)
+{
+    char *settings = ax_access_settings_path();
+
+    if (access == AX_ACCESS_PARTIAL) {
+        warn("yabi: access is limited to some apps. yabi needs to control all apps.\n"
+             "yabi: open %s, select yabi and allow it to control all apps instead of only chosen apps.\n",
+             settings);
+    } else if (ax_access_is_per_app()) {
+        warn("yabi: no access to control other apps.\n"
+             "yabi: open %s, turn on yabi and allow it to control all apps.\n"
+             "yabi: if yabi is not listed, look under \"Recently Requested\", or click + and add: %s\n"
+             "yabi: the \"Accessibility\" list is for assistive technologies; yabi does not belong there.\n",
+             settings, path);
+    } else {
+        warn("yabi: no accessibility access.\n"
+             "yabi: open %s and turn on yabi. If it is not listed, click + and add: %s\n",
+             settings, path);
+    }
+
+    if (getppid() != 1) {
+        warn("yabi: yabi was not started by launchd, so macOS checks the access of the app that started it (such as your terminal).\n"
+             "yabi: run yabi as a service with 'yabi --start-service' so the permission belongs to yabi itself.\n");
+    }
+
+    warn("yabi: waiting for access. yabi starts by itself once full access is granted.\n");
+}
+
+//
+// NOTE: yabi used to exit with status 0 when access was missing, so launchd
+// never started it again. Now it waits, and once full access is granted it
+// replaces itself with a fresh copy (same pid, so launchd keeps tracking it).
+// Re-executing gives the new process a clean start with the granted access.
+//
+static void wait_for_accessibility_access(char **argv)
+{
+    enum ax_access access = ax_access_check(true);
+    if (access == AX_ACCESS_FULL) return;
+
+    char path[PATH_MAX];
+    executable_path(path, sizeof(path));
+
+    enum ax_access reported = access;
+    ax_access_report(access, path);
+
+    while ((access = ax_access_check(false)) != AX_ACCESS_FULL) {
+        if (access != reported) {
+            reported = access;
+            ax_access_report(access, path);
+        }
+        sleep(2);
+    }
+
+    warn("yabi: full access granted. restarting yabi..\n");
+    execv(path, argv);
+    error("yabi: could not restart after access was granted (%s). abort..\n", strerror(errno));
+}
+
 #ifndef TESTS
 int main(int argc, char **argv)
 {
@@ -267,9 +339,7 @@ int main(int argc, char **argv)
         require("yabi: running as root is not allowed! abort..\n");
     }
 
-    if (!ax_privilege()) {
-        require("yabi: could not access accessibility features! abort..\n");
-    }
+    wait_for_accessibility_access(argv);
 
     if (!(SLSGetSpaceManagementMode(SLSMainConnectionID()) == 1)) {
         require("yabi: 'display has separate spaces' is disabled! abort..\n");
@@ -305,9 +375,12 @@ int main(int argc, char **argv)
 
     window_manager_init(&g_window_manager);
 
-    if (!mouse_handler_begin(&g_mouse_state, g_window_manager.ffm_mode == FFM_DISABLED ? MOUSE_EVENT_MASK : MOUSE_EVENT_MASK_FFM)) {
-        error("yabi: could not start mouse handler! abort..\n");
-    }
+    //
+    // NOTE: A failed event tap is not fatal. Exiting here made launchd restart
+    // yabi over and over. mouse_handler_begin logs the cause and keeps retrying,
+    // so tiling and keyboard commands work while mouse actions are unavailable.
+    //
+    mouse_handler_begin(&g_mouse_state, g_window_manager.ffm_mode == FFM_DISABLED ? MOUSE_EVENT_MASK : MOUSE_EVENT_MASK_FFM);
 
     mission_control_observe();
     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, SLS_EVENT_SPACE_CREATED, NULL);
