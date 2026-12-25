@@ -81,7 +81,7 @@ If access is missing, or limited to some apps, yabi writes which setting to chan
 - The [&nearr;&nbsp;yabi&nbsp;wiki][yabi-wiki] has detailed setup instructions and explains how to uninstall completely.
 - On first launch, yabi checks all allowed configuration locations (`$XDG_CONFIG_HOME`, `~/.config`, and `~`) and automatically creates default `~/.yabirc` and `~/.skhdrc` files (including an Alacritty quake terminal scratchpad setup) if none are found.
 - Sample configuration files can be found in the [&nearr;&nbsp;examples][yabi-examples] directory. Refer to the [&nearr;&nbsp;documentation][yabi-docs] or the wiki for further information.
-- Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] or any other suitable software you may prefer.
+- Keyboard shortcuts can be defined with [&nearr;&nbsp;skhd][gh-skhd] (`brew install ctrl0477/tap/skhd`) or any other suitable software you may prefer.
 
 ## Requirements and Caveats
 
@@ -123,4 +123,4 @@ Licensed works, modifications, and larger works may be distributed under differe
 
 <!-- Links to other GitHub projects/users -->
 [gh-yabai]: https://github.com/asmvik/yabai
-[gh-skhd]: https://github.com/asmvik/skhd
+[gh-skhd]: https://github.com/ctrl0477/skhd
