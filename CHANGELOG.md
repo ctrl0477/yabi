@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [10.3.1] - 2026-12-25
 ### Fixed
 - Support the macOS 27.3 permission model: check for access to all apps with `kAXTrustedCheckTargetAllApplications`, tell partial access apart from none, and log which setting to change under System Settings > Privacy & Security > System & App Protection Override.
 - Wait for access instead of exiting with status 0 (which left the launchd service off for good), and restart automatically once full access is granted.
